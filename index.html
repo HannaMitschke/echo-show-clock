@@ -4,736 +4,797 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Echo Show Clock</title>
-  
-  <!-- Browser Tab Clock Icon -->
+
+  <!-- Browser tab icon (inline SVG clock) -->
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b3b3b3' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='12' r='10'></circle><polyline points='12 6 12 12 16 14'></polyline></svg>">
 
-  <!-- Google Fonts -->
+  <!-- Google Fonts (the fonts offered in Settings) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&family=Montserrat:wght@100..900&family=Orbitron:wght@400..900&family=Outfit:wght@100..900&family=Roboto+Mono:wght@100..700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Bebas+Neue&family=Exo+2:wght@100..900&family=Inter:wght@100..900&family=Montserrat:wght@100..900&family=Orbitron:wght@400..900&family=Oswald:wght@200..700&family=Outfit:wght@100..900&family=Playfair+Display:wght@400..900&family=Poppins:wght@100;200;300;400;500;600;700;800;900&family=Rajdhani:wght@300;400;500;600;700&family=Righteous&family=Roboto+Mono:wght@100..700&family=Share+Tech+Mono&family=Sora:wght@100..800&family=Space+Grotesk:wght@300..700&family=Teko:wght@300..700&display=swap" rel="stylesheet">
 
-  <!-- Weather Icons CSS (Erik Flowers) -->
+  <!-- Weather Icons (weather + moon phase icons) -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/weather-icons/2.0.12/css/weather-icons.min.css">
 
+  <!-- Our styles -->
   <style>
-    :root {
-      --bg-style: #1c3121;
-      --clock-font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      --clock-font-weight: 700;
-      --digit-color: #ffffff;
-      --subtext-color: rgba(255, 255, 255, 0.75);
-      --system-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      --card-bg: #111e14;
-      --control-height: 36px;
-      --clock-scale: 1;
-      --subinfo-scale: 1;
-    }
-
-    * { box-sizing: border-box; }
-    body {
-      background: var(--bg-style);
-      background-size: 200% 200%;
-      animation: bgAnimation 18s ease infinite;
-      color: var(--digit-color);
-      font-family: var(--system-font);
-      height: 100vh;
-      width: 100vw;
-      margin: 0;
-      overflow: hidden;
-      user-select: none;
-      position: relative;
-    }
-
-    @keyframes bgAnimation {
-      0% { background-position: 0% 50%; }
-      50% { background-position: 100% 50%; }
-      100% { background-position: 0% 50%; }
-    }
-
-    body.hide-cursor {
-      cursor: none;
-    }
-
-    /* Alignment Snap Guides */
-    .snap-line {
-      position: absolute;
-      background-color: #63b3d6;
-      z-index: 999;
-      pointer-events: none;
-      opacity: 0;
-      transition: opacity 0.15s ease;
-      box-shadow: 0 0 8px rgba(99, 179, 214, 0.8);
-    }
-    #snap-line-h {
-      top: 50%;
-      left: 0;
-      width: 100vw;
-      height: 2px;
-      transform: translateY(-50%);
-    }
-    #snap-line-v {
-      left: 50%;
-      top: 0;
-      height: 100vh;
-      width: 2px;
-      transform: translateX(-50%);
-    }
-    .snap-line.visible {
-      opacity: 1;
-    }
-
-    /* Draggable Target Base */
-    .draggable {
-      position: absolute;
-      cursor: move;
-      touch-action: none;
-      z-index: 10;
-      padding: 10px;
-      border: 1px dashed transparent;
-      transition: border-color 0.2s ease;
-      border-radius: 12px;
-    }
-
-    .draggable:hover, .draggable.is-active {
-      border-color: rgba(99, 179, 214, 0.4);
-    }
-
-    /* Resize Handle Controls */
-    .resize-handle {
-      position: absolute;
-      bottom: -6px;
-      right: -6px;
-      width: 24px;
-      height: 24px;
-      background: #63b3d6;
-      border: 2px solid #ffffff;
-      border-radius: 50%;
-      cursor: nwse-resize;
-      opacity: 0;
-      transition: opacity 0.2s ease, transform 0.2s ease;
-      z-index: 20;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.4);
-      touch-action: none;
-    }
-
-    .resize-handle::after {
-      content: '';
-      width: 8px;
-      height: 8px;
-      border-right: 2px solid #fff;
-      border-bottom: 2px solid #fff;
-      transform: translate(-1px, -1px);
-    }
-
-    .draggable:hover .resize-handle, 
-    .draggable.is-active .resize-handle {
-      opacity: 1;
-    }
-
-    .resize-handle:hover {
-      transform: scale(1.25);
-      background: #4da2c7;
-    }
-
-    /* Standard Digital Clock View */
-    #time-container {
-      top: 35%;
-      left: 50%;
-      transform: translate(-50%, -50%) scale(var(--clock-scale));
-      transform-origin: center center;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      text-shadow: 0 4px 30px rgba(0,0,0,0.2);
-    }
-
-    #time {
-      font-family: var(--clock-font-family);
-      font-weight: var(--clock-font-weight);
-      font-size: 19vw;
-      color: var(--digit-color);
-      line-height: 1;
-      letter-spacing: 0.0em;
-      text-align: center;
-      white-space: nowrap;
-      font-variant-numeric: tabular-nums;
-      -webkit-font-feature-settings: "tnum";
-      font-feature-settings: "tnum";
-      pointer-events: none;
-    }
-
-    #time .ampm-text {
-      font-size: 0.4em;
-      margin-left: 0.2em;
-      font-weight: 500;
-      opacity: 0.85;
-      display: inline-block;
-      letter-spacing: 0.04em;
-    }
-
-    /* Flip Clock Container */
-    .flip-clock-wrap {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 2vw;
-      pointer-events: none;
-    }
-
-    .flip-card {
-      position: relative;
-      width: 27vw;
-      max-width: 300px;
-      aspect-ratio: 0.75;
-      background: var(--card-bg);
-      border-radius: 1.5vw;
-      box-shadow: 0 12px 30px rgba(0,0,0,0.5);
-      flex-shrink: 1;
-      perspective: 400px;
-      overflow: hidden;
-    }
-
-    .has-seconds .flip-card {
-      width: 20vw;
-      max-width: 215px;
-      aspect-ratio: 0.75;
-      border-radius: 1.2vw;
-    }
-
-    .flip-card .ampm-badge {
-      position: absolute;
-      bottom: 1rem;
-      left: 1.2rem;
-      font-size: clamp(1rem, 2.8vw, 2rem);
-      font-weight: 700;
-      color: var(--digit-color);
-      opacity: 0.85;
-      font-family: var(--system-font);
-      letter-spacing: 0.04em;
-      z-index: 30;
-      text-transform: uppercase;
-    }
-
-    .has-seconds .flip-card .ampm-badge {
-      font-size: clamp(0.85rem, 2vw, 1.6rem);
-      bottom: 0.8rem;
-      left: 1rem;
-    }
-
-    .card-half {
-      position: absolute;
-      left: 0;
-      width: 100%;
-      height: 50%;
-      overflow: hidden;
-      background: var(--card-bg);
-      backface-visibility: hidden;
-      -webkit-backface-visibility: hidden;
-    }
-
-    .card-half.top {
-      top: 0;
-      border-top-left-radius: inherit;
-      border-top-right-radius: inherit;
-      transform-origin: bottom;
-    }
-
-    .card-half.bottom {
-      bottom: 0;
-      border-bottom-left-radius: inherit;
-      border-bottom-right-radius: inherit;
-      transform-origin: top;
-    }
-
-    .digit {
-      position: absolute;
-      left: 0;
-      width: 100%;
-      height: 200%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-family: var(--clock-font-family);
-      font-weight: var(--clock-font-weight);
-      font-size: clamp(3.5rem, 13vw, 13rem);
-      color: var(--digit-color);
-      line-height: 1;
-      letter-spacing: 0.02em;
-      font-variant-numeric: tabular-nums;
-      -webkit-font-feature-settings: "tnum";
-      font-feature-settings: "tnum";
-      padding: 0 8%;
-      will-change: transform;
-    }
-
-    .has-seconds .digit {
-      font-size: clamp(2.5rem, 9.5vw, 9rem);
-      padding: 0 6%;
-    }
-
-    .card-half.top .digit { top: 0; }
-    .card-half.bottom .digit { bottom: 0; }
-
-    .flip-card::after {
-      content: '';
-      position: absolute;
-      top: 50%;
-      left: 0;
-      width: 100%;
-      height: 2px;
-      background: rgba(0, 0, 0, 0.8);
-      z-index: 25;
-      transform: translateY(-50%);
-    }
-
-    .top-static { z-index: 1; }
-    .bottom-static { z-index: 1; }
-    
-    .top-flip { 
-      z-index: 3; 
-      transform-origin: bottom; 
-      transform: rotateX(0deg);
-    }
-    
-    .bottom-flip { 
-      z-index: 2; 
-      transform-origin: top; 
-      transform: rotateX(90deg);
-    }
-
-    .flip-card.flipping .top-flip { 
-      animation: flipTop 0.2s cubic-bezier(0.3, 0, 0.1, 1) forwards; 
-    }
-    
-    .flip-card.flipping .bottom-flip { 
-      animation: flipBottom 0.2s cubic-bezier(0.3, 0, 0.1, 1) 0.2s forwards; 
-    }
-
-    @keyframes flipTop {
-      0% { transform: rotateX(0deg); }
-      100% { transform: rotateX(-90deg); }
-    }
-
-    @keyframes flipBottom {
-      0% { transform: rotateX(90deg); }
-      100% { transform: rotateX(0deg); }
-    }
-
-    /* Sub-info UI */
-    #sub-info {
-      top: 70%;
-      left: 50%;
-      transform: translate(-50%, -50%) scale(var(--subinfo-scale));
-      transform-origin: center center;
-      font-family: var(--system-font);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 1rem;
-      color: var(--subtext-color);
-      width: max-content;
-    }
-
-    #date {
-      font-size: clamp(1rem, 3vw, 2.2rem);
-      color: var(--subtext-color);
-      letter-spacing: 0.05em;
-      font-weight: 500;
-      text-transform: uppercase;
-      pointer-events: none;
-    }
-
-    #weather-container {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 1rem;
-      font-size: clamp(1rem, 3vw, 2.2rem);
-      color: var(--subtext-color);
-      font-weight: 500;
-      line-height: 1;
-      text-transform: uppercase;
-      pointer-events: none;
-    }
-
-    .weather-group {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.6rem;
-    }
-
-    #weather-icon-slot, #moon-icon-slot {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      font-size: clamp(1.4rem, 3vw, 3.2rem);
-      line-height: 1;
-    }
-
-    .hidden-element { display: none !important; }
-
-    /* Floating Bottom-Right Controls Container */
-    #bottom-controls {
-      position: absolute;
-      bottom: 16px;
-      right: 16px;
-      display: flex;
-      flex-direction: column-reverse;
-      align-items: center;
-      gap: 12px;
-      z-index: 99;
-      opacity: 0;
-      visibility: hidden;
-      transition: opacity 0.3s ease, visibility 0.3s ease;
-    }
-
-    #bottom-controls.visible {
-      opacity: 1;
-      visibility: visible;
-    }
-
-    .icon-btn {
-      width: 54px;
-      height: 54px;
-      background: rgba(18, 18, 18, 0.75);
-      border: 1px solid rgba(255, 255, 255, 0.25);
-      border-radius: 50%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      backdrop-filter: blur(8px);
-      box-shadow: 0 4px 12px rgba(0,0,0,0.4);
-      transition: background 0.2s ease, border-color 0.2s ease;
-      padding: 0;
-    }
-
-    .icon-btn:hover {
-      background: rgba(40, 40, 40, 0.9);
-      border-color: rgba(255, 255, 255, 0.5);
-    }
-
-    .icon-btn svg {
-      width: 26px;
-      height: 26px;
-      stroke: #ffffff;
-      fill: none;
-      stroke-width: 2;
-      stroke-linecap: round;
-      stroke-linejoin: round;
-    }
-
-    .search-box-wrapper {
-      display: inline-flex;
-      align-items: center;
-      height: var(--control-height);
-      position: relative;
-    }
-
-    .search-box-wrapper input {
-      height: var(--control-height);
-      border-radius: 5px !important;
-      padding: 0 52px 0 8px;
-      width: 130px;
-    }
-
-    .search-action-btn {
-      position: absolute;
-      right: 2px;
-      top: 50%;
-      transform: translateY(-50%);
-      background: #63b3d6;
-      border: none;
-      color: #fff;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 26px;
-      height: 26px;
-      border-radius: 4px;
-      padding: 0;
-      margin: 0;
-      transition: background 0.2s ease;
-    }
-    .search-action-btn:hover { background: #4da2c7; }
-    .search-action-btn svg {
-      width: 14px;
-      height: 14px;
-      stroke: currentColor;
-      fill: none;
-      stroke-width: 2.2;
-      stroke-linecap: round;
-      stroke-linejoin: round;
-    }
-
-    .search-clear-btn {
-      position: absolute;
-      right: 30px;
-      top: 50%;
-      transform: translateY(-50%);
-      background: transparent;
-      border: none;
-      color: #777;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 20px;
-      height: 26px;
-      padding: 0;
-      margin: 0;
-    }
-    .search-clear-btn:hover { color: #777; }
-    .search-clear-btn svg {
-      width: 12px;
-      height: 12px;
-      stroke: currentColor;
-      fill: none;
-      stroke-width: 2.5;
-      stroke-linecap: round;
-      stroke-linejoin: round;
-    }
-
-    /* Settings Panel UI */
-    #settings-panel {
-      font-family: var(--system-font);
-      position: absolute;
-      bottom: 82px;
-      right: 16px;
-      background: rgba(18, 18, 18, 0.95);
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      padding: 12px 16px 12px 16px;
-      border-radius: 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      backdrop-filter: blur(12px);
-      max-width: 95vw;
-      transition: opacity 0.15s ease, visibility 0.15s ease;
-      z-index: 100;
-      box-shadow: 0 8px 32px rgba(0,0,0,0.6);
-      pointer-events: auto;
-    }
-
-    #settings-panel.hidden {
-      opacity: 0;
-      visibility: hidden;
-      pointer-events: none;
-    }
-
-    .settings-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-      padding-bottom: 6px;
-      margin-bottom: 2px;
-    }
-
-    .settings-title {
-      font-size: 15px;
-      font-weight: bold;
-      letter-spacing: 0;
-      color: rgba(255, 255, 255, 0.95);
-    }
-
-    #close-settings {
-      background: transparent;
-      border: none;
-      color: rgba(255, 255, 255, 0.8);
-      font-size: 15px;
-      font-weight: bold;
-      width: 26px;
-      height: 26px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      padding: 0;
-      margin: 0;
-      line-height: 1;
-      border-radius: 50%;
-      transition: background 0.2s ease, color 0.2s ease;
-    }
-    #close-settings:hover {
-      color: #fff;
-      background: rgba(255, 255, 255, 0.15);
-    }
-
-    .settings-section-container {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
-
-    .section-category-title {
-      font-size: 11px;
-      font-weight: normal;
-      text-transform: uppercase;
-      letter-spacing: 0.15em;
-      color: rgba(255, 255, 255, 0.85);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
-
-    .settings-section {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      align-items: center;
-    }
-
-    .settings-section.fields-row {
-      display: flex;
-      flex-direction: row;
-      align-items: stretch;
-      justify-content: space-between;
-      gap: 10px;
-      width: 100%;
-    }
-
-    .section-divider {
-      width: 100%;
-      height: 1px;
-      background: rgba(255, 255, 255, 0.08);
-      margin: 2px 0;
-    }
-
-    .control-group {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 2px;
-      font-size: 10px;
-      color: #aaa;
-      letter-spacing: normal;
-    }
-
-    .control-group.centered-control {
-      align-items: center;
-      text-align: center;
-    }
-
-    .toggle-wrapper {
-      height: var(--control-height);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      width: 100%;
-    }
-
-    .toggle-switch {
-      position: relative;
-      display: inline-block;
-      width: 32px;
-      height: 18px;
-      cursor: pointer;
-    }
-
-    .toggle-switch input {
-      opacity: 0;
-      width: 0;
-      height: 0;
-    }
-
-    .toggle-slider {
-      position: absolute;
-      cursor: pointer;
-      top: 0; left: 0; right: 0; bottom: 0;
-      background-color: #444;
-      transition: .2s;
-      border-radius: 18px;
-    }
-
-    .toggle-slider:before {
-      position: absolute;
-      content: "";
-      height: 12px;
-      width: 12px;
-      left: 3px;
-      bottom: 3px;
-      background-color: white;
-      transition: .2s;
-      border-radius: 50%;
-    }
-
-    .toggle-switch input:checked + .toggle-slider {
-      background-color: #63b3d6;
-    }
-
-    .toggle-switch input:checked + .toggle-slider:before {
-      transform: translateX(14px);
-    }
-
-    .toggle-switch input:disabled + .toggle-slider {
-      background-color: #383838;
-      opacity: 0.75;
-      cursor: not-allowed;
-    }
-    .toggle-switch input:disabled + .toggle-slider:before {
-      background-color: #bbb;
-    }
-
-    select, input[type="text"], input[type="color"], input[type="time"], input[type="range"], button, .standard-control {
-      font-family: var(--system-font);
-      background: #2a2a2a;
-      color: #fff;
-      border: 1px solid #444;
-      padding: 0 8px;
-      border-radius: 5px;
-      font-size: 12px;
-      outline: none;
-      height: var(--control-height);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    input[type="range"] {
-      padding: 0;
-      cursor: pointer;
-      accent-color: #63b3d6;
-      width: 100px;
-    }
-
-    button {
-      cursor: pointer;
-      background: #333333;
-      border: none;
-      font-weight: bold;
-      transition: background 0.2s ease;
-    }
-
-    button:hover { background: #444444; }
-    input[type="color"] { padding: 0; width: 32px; height: var(--control-height); cursor: pointer; }
-    input[type="time"] { cursor: pointer; color-scheme: dark; }
-    select:disabled, input:disabled { opacity: 0.35; cursor: not-allowed; }
+/* ===== css/base.css ===== */
+/* ==========================================================================
+   base.css — theme variables, page background, and the drag/resize behavior
+   shared by the clock and the date/weather block.
+   ========================================================================== */
+
+:root {
+  /* These are overwritten at runtime by js/settings.js */
+  --bg-style: #1c3121;
+  --bg-size: 200% 200%;                          /* patterns use a small repeating tile instead */
+  --bg-animation: bgAnimation 18s ease infinite; /* patterns turn the drift off */
+  --clock-font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --clock-font-weight: 700;
+  --digit-color: #ffffff;
+  --subtext-color: rgba(255, 255, 255, 0.75);
+  --card-bg: #111e14;
+
+  /* Resize scale for each draggable block (set by js/draggable.js) */
+  --clock-scale: 1;
+  --subinfo-scale: 1;
+
+  --system-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --control-height: 36px;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  background: var(--bg-style);
+  background-size: var(--bg-size);
+  animation: var(--bg-animation); /* slow drifting gradient */
+  color: var(--digit-color);
+  font-family: var(--system-font);
+  height: 100vh;
+  width: 100vw;
+  margin: 0;
+  overflow: hidden;
+  user-select: none;
+  position: relative;
+}
+
+@keyframes bgAnimation {
+  0%   { background-position: 0% 50%; }
+  50%  { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+/* Cursor is hidden together with the on-screen buttons */
+body.hide-cursor { cursor: none; }
+
+.hidden-element { display: none !important; }
+
+/* --------------------------------------------------------------------------
+   Center snap guides (shown while dragging near the middle of the screen)
+   -------------------------------------------------------------------------- */
+.snap-line {
+  position: absolute;
+  background-color: #63b3d6;
+  z-index: 999;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+  box-shadow: 0 0 8px rgba(99, 179, 214, 0.8);
+}
+
+#snap-line-h {
+  top: 50%;
+  left: 0;
+  width: 100vw;
+  height: 2px;
+  transform: translateY(-50%);
+}
+
+#snap-line-v {
+  left: 50%;
+  top: 0;
+  height: 100vh;
+  width: 2px;
+  transform: translateX(-50%);
+}
+
+.snap-line.visible { opacity: 1; }
+
+/* --------------------------------------------------------------------------
+   Draggable blocks
+   The dashed outline and the resize handle only appear while the block has
+   the .show-handle class. js/draggable.js adds it on touch/click/hover and
+   removes it again after 5 seconds without use.
+   -------------------------------------------------------------------------- */
+.draggable {
+  position: absolute;
+  cursor: move;
+  touch-action: none;
+  z-index: 10;
+  padding: 10px;
+  border: 1px dashed transparent;
+  border-radius: 12px;
+  transition: border-color 0.2s ease;
+}
+
+.draggable.show-handle { border-color: rgba(99, 179, 214, 0.4); }
+
+.resize-handle {
+  position: absolute;
+  bottom: -6px;
+  right: -6px;
+  width: 24px;
+  height: 24px;
+  background: #63b3d6;
+  border: 2px solid #ffffff;
+  border-radius: 50%;
+  cursor: nwse-resize;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+  touch-action: none;
+
+  /* Hidden (and untouchable) until the block is in use */
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+/* Little corner arrow inside the handle */
+.resize-handle::after {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid #fff;
+  border-bottom: 2px solid #fff;
+  transform: translate(-1px, -1px);
+}
+
+.draggable.show-handle .resize-handle {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.resize-handle:hover {
+  transform: scale(1.25);
+  background: #4da2c7;
+}
+  </style>
+  <style>
+/* ===== css/clock.css ===== */
+/* ==========================================================================
+   clock.css — the time display (plain digital view and flip-card view)
+   ========================================================================== */
+
+#time-container {
+  top: 35%;
+  left: 50%;
+  transform: translate(-50%, -50%) scale(var(--clock-scale));
+  transform-origin: center center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-shadow: 0 4px 30px rgba(0, 0, 0, 0.2);
+}
+
+/* --------------------------------------------------------------------------
+   Plain digital clock
+   -------------------------------------------------------------------------- */
+#time {
+  font-family: var(--clock-font-family);
+  font-weight: var(--clock-font-weight);
+  font-size: 19vw;
+  color: var(--digit-color);
+  line-height: 1;
+  text-align: center;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums; /* digits keep a fixed width so the clock doesn't jiggle */
+  font-feature-settings: "tnum";
+  pointer-events: none;
+}
+
+#time .ampm-text {
+  font-size: 0.4em;
+  margin-left: 0.2em;
+  font-weight: 500;
+  opacity: 0.85;
+  display: inline-block;
+  letter-spacing: 0.04em;
+}
+
+#time .ampm-text:empty { display: none; } /* 24-hour mode */
+
+/* --------------------------------------------------------------------------
+   Flip clock
+   -------------------------------------------------------------------------- */
+.flip-clock-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2vw;
+  pointer-events: none;
+}
+
+.flip-card {
+  position: relative;
+  width: 27vw;
+  max-width: 300px;
+  aspect-ratio: 0.75;
+  background: var(--card-bg);
+  border-radius: 1.5vw;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+  flex-shrink: 1;
+  perspective: 400px;
+  overflow: hidden;
+}
+
+/* Cards are smaller when a third (seconds) card is shown */
+.has-seconds .flip-card {
+  width: 20vw;
+  max-width: 215px;
+  border-radius: 1.2vw;
+}
+
+.flip-card .ampm-badge {
+  position: absolute;
+  bottom: 1rem;
+  left: 1.2rem;
+  font-size: clamp(1rem, 2.8vw, 2rem);
+  font-weight: 700;
+  color: var(--digit-color);
+  opacity: 0.85;
+  letter-spacing: 0.04em;
+  z-index: 30;
+  text-transform: uppercase;
+}
+
+.has-seconds .flip-card .ampm-badge {
+  font-size: clamp(0.85rem, 2vw, 1.6rem);
+  bottom: 0.8rem;
+  left: 1rem;
+}
+
+/* Each card is built from four halves: a static top and bottom, plus a
+   top and bottom half that rotate during the flip animation. */
+.card-half {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: 50%;
+  overflow: hidden;
+  background: var(--card-bg);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.card-half.top {
+  top: 0;
+  border-top-left-radius: inherit;
+  border-top-right-radius: inherit;
+  transform-origin: bottom;
+}
+
+.card-half.bottom {
+  bottom: 0;
+  border-bottom-left-radius: inherit;
+  border-bottom-right-radius: inherit;
+  transform-origin: top;
+}
+
+/* The digit is twice as tall as a half so each half shows one side of it */
+.digit {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: 200%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--clock-font-family);
+  font-weight: var(--clock-font-weight);
+  font-size: clamp(3.5rem, 13vw, 13rem);
+  color: var(--digit-color);
+  line-height: 1;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+  padding: 0 8%;
+  will-change: transform;
+}
+
+.has-seconds .digit {
+  font-size: clamp(2.5rem, 9.5vw, 9rem);
+  padding: 0 6%;
+}
+
+.card-half.top .digit    { top: 0; }
+.card-half.bottom .digit { bottom: 0; }
+
+/* The dark line across the middle of each card */
+.flip-card::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  background: rgba(0, 0, 0, 0.8);
+  z-index: 25;
+  transform: translateY(-50%);
+}
+
+.top-static,
+.bottom-static { z-index: 1; }
+
+.top-flip {
+  z-index: 3;
+  transform-origin: bottom;
+  transform: rotateX(0deg);
+}
+
+.bottom-flip {
+  z-index: 2;
+  transform-origin: top;
+  transform: rotateX(90deg);
+}
+
+.flip-card.flipping .top-flip {
+  animation: flipTop 0.2s cubic-bezier(0.3, 0, 0.1, 1) forwards;
+}
+
+.flip-card.flipping .bottom-flip {
+  animation: flipBottom 0.2s cubic-bezier(0.3, 0, 0.1, 1) 0.2s forwards;
+}
+
+@keyframes flipTop {
+  0%   { transform: rotateX(0deg); }
+  100% { transform: rotateX(-90deg); }
+}
+
+@keyframes flipBottom {
+  0%   { transform: rotateX(90deg); }
+  100% { transform: rotateX(0deg); }
+}
+  </style>
+  <style>
+/* ===== css/subinfo.css ===== */
+/* ==========================================================================
+   subinfo.css — the date, temperature, and moon phase block under the clock
+   ========================================================================== */
+
+#sub-info {
+  top: 70%;
+  left: 50%;
+  transform: translate(-50%, -50%) scale(var(--subinfo-scale));
+  transform-origin: center center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  color: var(--subtext-color);
+  width: max-content;
+}
+
+#date {
+  font-size: clamp(1rem, 3vw, 2.2rem);
+  color: var(--subtext-color);
+  letter-spacing: 0.05em;
+  font-weight: 500;
+  text-transform: uppercase;
+  pointer-events: none;
+}
+
+#weather-container {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  font-size: clamp(1rem, 3vw, 2.2rem);
+  color: var(--subtext-color);
+  font-weight: 500;
+  line-height: 1;
+  text-transform: uppercase;
+  pointer-events: none;
+}
+
+.weather-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+#weather-icon-slot,
+#moon-icon-slot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: clamp(1.4rem, 3vw, 3.2rem);
+  line-height: 1;
+}
+  </style>
+  <style>
+/* ===== css/controls.css ===== */
+/* ==========================================================================
+   controls.css — floating buttons, settings panel, and form widgets
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   Floating buttons (bottom-right). They fade out after a few seconds idle.
+   -------------------------------------------------------------------------- */
+#bottom-controls {
+  position: absolute;
+  bottom: 16px;
+  right: 16px;
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  gap: 12px;
+  z-index: 99;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.3s ease, visibility 0.3s ease;
+}
+
+#bottom-controls.visible {
+  opacity: 1;
+  visibility: visible;
+}
+
+.icon-btn {
+  width: 54px;
+  height: 54px;
+  background: rgba(18, 18, 18, 0.75);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+  transition: background 0.2s ease, border-color 0.2s ease;
+  padding: 0;
+}
+
+.icon-btn:hover {
+  background: rgba(40, 40, 40, 0.9);
+  border-color: rgba(255, 255, 255, 0.5);
+}
+
+.icon-btn svg {
+  width: 26px;
+  height: 26px;
+  stroke: #ffffff;
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* --------------------------------------------------------------------------
+   Settings panel
+   -------------------------------------------------------------------------- */
+#settings-panel {
+  font-family: var(--system-font);
+  position: absolute;
+  bottom: 82px;
+  right: 16px;
+  background: rgba(18, 18, 18, 0.95);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  padding: 12px 16px;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  backdrop-filter: blur(12px);
+  max-width: 95vw;
+  transition: opacity 0.15s ease, visibility 0.15s ease;
+  z-index: 100;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6);
+  pointer-events: auto;
+}
+
+#settings-panel.hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.settings-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  padding-bottom: 6px;
+  margin-bottom: 2px;
+}
+
+.settings-title {
+  font-size: 15px;
+  font-weight: bold;
+  color: rgba(255, 255, 255, 0.95);
+}
+
+#close-settings {
+  background: transparent;
+  border: none;
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 15px;
+  font-weight: bold;
+  width: 26px;
+  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  margin: 0;
+  line-height: 1;
+  border-radius: 50%;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+#close-settings:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.15);
+}
+
+.settings-section-container {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.section-category-title {
+  font-size: 11px;
+  font-weight: normal;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  color: rgba(255, 255, 255, 0.85);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.settings-section {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: flex-start; /* labels and fields line up along the top */
+}
+
+.settings-section.fields-row {
+  flex-wrap: nowrap;
+  align-items: stretch;
+  justify-content: space-between;
+  width: 100%;
+}
+
+.section-divider {
+  width: 100%;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.08);
+  margin: 2px 0;
+}
+
+.control-group {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  font-size: 10px;
+  color: #aaa;
+}
+
+.control-group.centered-control {
+  align-items: center;
+  text-align: center;
+}
+
+#date-format { min-width: 138px; }
+
+/* --------------------------------------------------------------------------
+   Toggle switches
+   -------------------------------------------------------------------------- */
+.toggle-wrapper {
+  height: var(--control-height);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+}
+
+.toggle-switch {
+  position: relative;
+  display: inline-block;
+  width: 32px;
+  height: 18px;
+  cursor: pointer;
+}
+
+.toggle-switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.toggle-slider {
+  position: absolute;
+  cursor: pointer;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background-color: #444;
+  transition: 0.2s;
+  border-radius: 18px;
+}
+
+.toggle-slider:before {
+  position: absolute;
+  content: "";
+  height: 12px;
+  width: 12px;
+  left: 3px;
+  bottom: 3px;
+  background-color: white;
+  transition: 0.2s;
+  border-radius: 50%;
+}
+
+.toggle-switch input:checked + .toggle-slider { background-color: #63b3d6; }
+.toggle-switch input:checked + .toggle-slider:before { transform: translateX(14px); }
+
+.toggle-switch input:disabled + .toggle-slider {
+  background-color: #383838;
+  opacity: 0.75;
+  cursor: not-allowed;
+}
+
+.toggle-switch input:disabled + .toggle-slider:before { background-color: #bbb; }
+
+/* --------------------------------------------------------------------------
+   Form controls (selects, text, color, time, range, buttons)
+   Order matters here: later rules with equal specificity win.
+   -------------------------------------------------------------------------- */
+select,
+input[type="text"],
+input[type="color"],
+input[type="time"],
+input[type="range"],
+button {
+  font-family: var(--system-font);
+  background: #2a2a2a;
+  color: #fff;
+  border: 1px solid #444;
+  padding: 0 8px;
+  border-radius: 5px;
+  font-size: 12px;
+  outline: none;
+  height: var(--control-height);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+input[type="range"] {
+  padding: 0;
+  cursor: pointer;
+  accent-color: #63b3d6;
+  width: 100px;
+}
+
+button {
+  cursor: pointer;
+  background: #333333;
+  border: none;
+  font-weight: bold;
+  transition: background 0.2s ease;
+}
+
+button:hover { background: #444444; }
+
+input[type="color"] { padding: 0; width: 32px; cursor: pointer; }
+input[type="time"]  { cursor: pointer; color-scheme: dark; }
+
+select:disabled,
+input:disabled { opacity: 0.35; cursor: not-allowed; }
+
+/* --------------------------------------------------------------------------
+   Zip code search box (input with clear "x" and search buttons inside it)
+   -------------------------------------------------------------------------- */
+.search-box-wrapper {
+  display: inline-flex;
+  align-items: center;
+  height: var(--control-height);
+  position: relative;
+}
+
+.search-box-wrapper input {
+  height: var(--control-height);
+  border-radius: 5px;
+  padding: 0 52px 0 8px; /* leave room for the two buttons */
+  width: 130px;
+}
+
+.search-action-btn {
+  position: absolute;
+  right: 2px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: #63b3d6;
+  border: none;
+  color: #fff;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 4px;
+  padding: 0;
+  margin: 0;
+  transition: background 0.2s ease;
+}
+
+.search-action-btn:hover { background: #4da2c7; }
+
+.search-action-btn svg {
+  width: 14px;
+  height: 14px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.search-clear-btn {
+  position: absolute;
+  right: 30px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: transparent;
+  border: none;
+  color: #777;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 26px;
+  padding: 0;
+  margin: 0;
+}
+
+.search-clear-btn svg {
+  width: 12px;
+  height: 12px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
   </style>
 </head>
 
 <body>
-  <!-- Center Snap Guidelines -->
+  <!-- Center alignment guides, shown while dragging -->
   <div id="snap-line-h" class="snap-line"></div>
   <div id="snap-line-v" class="snap-line"></div>
 
-  <!-- Draggable & Resizable Clock Container -->
+  <!-- Clock (draggable + resizable). js/clock.js fills #time-content every second. -->
   <div id="time-container" class="draggable">
-    <div id="time-content">
-      <div id="time">12:00 <span class="ampm-text">PM</span></div>
-    </div>
+    <div id="time-content"></div>
     <div class="resize-handle" title="Drag to Resize Clock"></div>
   </div>
 
-  <!-- Draggable & Resizable Date & Weather Sub-Info -->
+  <!-- Date + weather + moon phase (draggable + resizable) -->
   <div id="sub-info" class="draggable">
-    <div id="date">Loading date...</div>
+    <div id="date"></div>
     <div id="weather-container" class="hidden-element">
       <div class="weather-group">
         <span id="weather-icon-slot"></span>
@@ -743,65 +804,85 @@
         <span id="moon-icon-slot"></span>
       </div>
     </div>
-    <div class="resize-handle" title="Drag to Resize Sub-Info"></div>
+    <div class="resize-handle" title="Drag to Resize Date &amp; Weather"></div>
   </div>
 
-  <!-- Bottom-Right Controls Container -->
+  <!-- Floating buttons, bottom-right -->
   <div id="bottom-controls" class="visible">
-    <button id="settings-icon" class="icon-btn" onclick="toggleSettings(event)" title="Open Settings">
+    <button id="settings-icon" class="icon-btn" title="Open Settings">
       <svg viewBox="0 0 24 24">
         <circle cx="12" cy="12" r="3"></circle>
         <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06-.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
       </svg>
     </button>
 
-    <button class="icon-btn" onclick="toggleFullscreen()" title="Toggle Fullscreen">
+    <button id="fullscreen-btn" class="icon-btn" title="Toggle Fullscreen">
       <svg viewBox="0 0 24 24">
         <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path>
       </svg>
     </button>
   </div>
 
-  <!-- Settings Panel -->
+  <!-- Settings panel -->
   <div id="settings-panel" class="hidden">
     <div class="settings-header">
       <span class="settings-title">Settings</span>
-      <button id="close-settings" onclick="closeSettings()" title="Close Settings">&#x2715;</button>
+      <button id="close-settings" title="Close Settings">&#x2715;</button>
     </div>
 
-    <!-- Category 1: Clock Styling -->
+    <!-- Clock -->
     <div class="settings-section-container">
-      <div class="section-category-title">
-        <span>Clock</span>
-      </div>
+      <div class="section-category-title"><span>Clock</span></div>
       <div class="settings-section fields-row">
         <div class="control-group centered-control">
           <label>Flip Clock</label>
           <div class="toggle-wrapper">
             <label class="toggle-switch" title="Toggle Flip Clock">
-              <input type="checkbox" id="flip-style-toggle" onchange="applySettings()">
+              <input type="checkbox" id="flip-style-toggle">
               <span class="toggle-slider"></span>
             </label>
           </div>
         </div>
         <div class="control-group">
           <label>Font</label>
-          <select id="font-select" onchange="applySettings()">
-            <option value="'Outfit', sans-serif">Outfit</option>
-            <option value="'Inter', sans-serif">Inter</option>
-            <option value="'Montserrat', sans-serif">Montserrat</option>
-            <option value='-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'>System</option>
-            <option value="'Orbitron', sans-serif">Orbitron</option>
-            <option value="'Roboto Mono', monospace">Roboto Mono</option>
+          <select id="font-select">
+            <optgroup label="Modern">
+              <option value="'Outfit', sans-serif">Outfit</option>
+              <option value="'Inter', sans-serif">Inter</option>
+              <option value="'Montserrat', sans-serif">Montserrat</option>
+              <option value="'Poppins', sans-serif">Poppins</option>
+              <option value="'Space Grotesk', sans-serif">Space Grotesk</option>
+              <option value="'Sora', sans-serif">Sora</option>
+            </optgroup>
+            <optgroup label="Bold &amp; Condensed">
+              <option value="'Oswald', sans-serif">Oswald</option>
+              <option value="'Bebas Neue', sans-serif">Bebas Neue</option>
+              <option value="'Teko', sans-serif">Teko</option>
+            </optgroup>
+            <optgroup label="Digital">
+              <option value="'Orbitron', sans-serif">Orbitron</option>
+              <option value="'Exo 2', sans-serif">Exo 2</option>
+              <option value="'Rajdhani', sans-serif">Rajdhani</option>
+              <option value="'Righteous', sans-serif">Righteous</option>
+              <option value="'Roboto Mono', monospace">Roboto Mono</option>
+              <option value="'Share Tech Mono', monospace">Share Tech Mono</option>
+            </optgroup>
+            <optgroup label="Serif">
+              <option value="'Playfair Display', serif">Playfair Display</option>
+              <option value="'DM Serif Display', serif">DM Serif Display</option>
+            </optgroup>
+            <optgroup label="Other">
+              <option value='-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'>System</option>
+            </optgroup>
           </select>
         </div>
         <div class="control-group">
           <label>Font Weight</label>
-          <input type="range" id="font-weight-slider" min="100" max="900" step="50" value="700" oninput="applySettings()" onchange="applySettings()">
+          <input type="range" id="font-weight-slider" min="100" max="900" step="50" value="700">
         </div>
         <div class="control-group">
           <label>Format</label>
-          <select id="time-format" onchange="applySettings()">
+          <select id="time-format">
             <option value="12">12-Hour</option>
             <option value="24">24-Hour</option>
           </select>
@@ -810,7 +891,7 @@
           <label>Seconds</label>
           <div class="toggle-wrapper">
             <label class="toggle-switch" title="Toggle Seconds">
-              <input type="checkbox" id="show-seconds-toggle" onchange="applySettings()">
+              <input type="checkbox" id="show-seconds-toggle">
               <span class="toggle-slider"></span>
             </label>
           </div>
@@ -820,43 +901,71 @@
 
     <div class="section-divider"></div>
 
-    <!-- Category 2: Appearance -->
+    <!-- Appearance -->
     <div class="settings-section-container">
-      <div class="section-category-title">
-        <span>Appearance</span>
-      </div>
+      <div class="section-category-title"><span>Appearance</span></div>
       <div class="settings-section">
         <div class="control-group">
           <label>Background</label>
-          <select id="bg-type" onchange="applySettings()">
-            <option value="gradient-linear">Linear Gradient</option>
-            <option value="gradient-radial">Radial Gradient</option>
-            <option value="solid">Solid</option>
+          <select id="bg-type">
+            <optgroup label="Gradients">
+              <option value="gradient-linear">Diagonal</option>
+              <option value="gradient-vertical">Vertical</option>
+              <option value="gradient-horizontal">Horizontal</option>
+              <option value="gradient-radial">Radial (center)</option>
+              <option value="gradient-spotlight">Spotlight (top)</option>
+              <option value="gradient-glow">Glow (bottom)</option>
+              <option value="gradient-conic">Conic</option>
+            </optgroup>
+            <optgroup label="Patterns">
+              <option value="pattern-stripes">Stripes</option>
+              <option value="pattern-dots">Dots</option>
+              <option value="pattern-grid">Grid</option>
+            </optgroup>
+            <optgroup label="Plain">
+              <option value="solid">Solid</option>
+            </optgroup>
           </select>
         </div>
         <div class="control-group">
-          <label id="color1-label">Color 1</label>
-          <input type="color" id="color1" value="#83a38a" oninput="applySettings()" onchange="applySettings()">
+          <label>Color Preset</label>
+          <!-- Picking one fills Color 1 + Color 2, then resets (see js/main.js) -->
+          <select id="bg-preset">
+            <option value="">Choose...</option>
+            <option value="#83a38a,#1c3121">Forest</option>
+            <option value="#4a90b8,#0b2540">Ocean</option>
+            <option value="#f2994a,#5b1a4a">Sunset</option>
+            <option value="#3a3f6b,#07080f">Midnight</option>
+            <option value="#e58fa9,#4a1530">Rose</option>
+            <option value="#3ddc97,#1b2a6b">Aurora</option>
+            <option value="#9b8bd6,#241a4a">Lavender</option>
+            <option value="#e4572e,#2a0f0a">Ember</option>
+            <option value="#5a5a5a,#101010">Charcoal</option>
+          </select>
         </div>
-        <div class="control-group" id="color2-group">
+        <div class="control-group">
+          <label>Color 1</label>
+          <input type="color" id="color1" value="#83a38a">
+        </div>
+        <div class="control-group">
           <label>Color 2</label>
-          <input type="color" id="color2" value="#1c3121" oninput="applySettings()" onchange="applySettings()">
+          <input type="color" id="color2" value="#1c3121">
         </div>
         <div class="control-group">
           <label>Text Color</label>
-          <input type="color" id="digit-color-input" value="#ffffff" oninput="applySettings()" onchange="applySettings()">
+          <input type="color" id="digit-color-input" value="#ffffff">
         </div>
       </div>
     </div>
 
     <div class="section-divider"></div>
 
-    <!-- Category 3: Night Mode -->
+    <!-- Night mode -->
     <div class="settings-section-container">
       <div class="section-category-title">
         <span>Night Mode</span>
         <label class="toggle-switch" title="Toggle Night Mode">
-          <input type="checkbox" id="night-mode-toggle" onchange="applySettings()">
+          <input type="checkbox" id="night-mode-toggle">
           <span class="toggle-slider"></span>
         </label>
       </div>
@@ -865,48 +974,49 @@
           <label>Schedule</label>
           <div class="toggle-wrapper">
             <label class="toggle-switch" title="Toggle Scheduled Night Mode">
-              <input type="checkbox" id="night-schedule-toggle" onchange="applySettings()">
+              <input type="checkbox" id="night-schedule-toggle">
               <span class="toggle-slider"></span>
             </label>
           </div>
         </div>
         <div class="control-group">
           <label>Start Time</label>
-          <input type="time" id="night-start-time" value="22:00" onchange="applySettings()">
+          <input type="time" id="night-start-time" value="22:00">
         </div>
         <div class="control-group">
           <label>End Time</label>
-          <input type="time" id="night-end-time" value="07:00" onchange="applySettings()">
+          <input type="time" id="night-end-time" value="07:00">
         </div>
       </div>
     </div>
 
     <div class="section-divider"></div>
 
-    <!-- Category 4: Date & Sub-Info Display -->
+    <!-- Date -->
     <div class="settings-section-container">
       <div class="section-category-title">
-        <span>Date & Weather Display</span>
+        <span>Date &amp; Weather Display</span>
         <label class="toggle-switch" title="Toggle Date Display">
-          <input type="checkbox" id="show-date-toggle" onchange="applySettings()" checked>
+          <input type="checkbox" id="show-date-toggle" checked>
           <span class="toggle-slider"></span>
         </label>
       </div>
       <div class="settings-section">
         <div class="control-group">
           <label>Date Format</label>
-          <select id="date-format" onchange="applySettings()" style="min-width: 138px;">
-            <option value="full" id="opt-full">Month DD, YYYY</option>
-            <option value="numeric" id="opt-numeric">MM/DD/YYYY</option>
-            <option value="dot" id="opt-dot">DD.MM.YYYY</option>
-            <option value="iso" id="opt-iso">YYYY-MM-DD</option>
+          <!-- Option text is filled in by js/clock.js (changes with the Year toggle) -->
+          <select id="date-format">
+            <option value="full" id="opt-full"></option>
+            <option value="numeric" id="opt-numeric"></option>
+            <option value="dot" id="opt-dot"></option>
+            <option value="iso" id="opt-iso"></option>
           </select>
         </div>
         <div class="control-group centered-control">
           <label>Day Of Week</label>
           <div class="toggle-wrapper">
             <label class="toggle-switch" title="Toggle Day of Week">
-              <input type="checkbox" id="show-day-week-toggle" onchange="applySettings()" checked>
+              <input type="checkbox" id="show-day-week-toggle" checked>
               <span class="toggle-slider"></span>
             </label>
           </div>
@@ -915,7 +1025,7 @@
           <label>Year</label>
           <div class="toggle-wrapper">
             <label class="toggle-switch" title="Toggle Year">
-              <input type="checkbox" id="show-year-toggle" onchange="applySettings()" checked>
+              <input type="checkbox" id="show-year-toggle" checked>
               <span class="toggle-slider"></span>
             </label>
           </div>
@@ -925,39 +1035,38 @@
 
     <div class="section-divider"></div>
 
-    <!-- Category 5: Weather -->
+    <!-- Weather -->
     <div class="settings-section-container">
       <div class="section-category-title">
         <span>Weather</span>
+        <!-- Disabled until a zip code is saved (js/weather.js enables it) -->
         <label class="toggle-switch" title="Weather disabled until a zip code is searched">
-          <input type="checkbox" id="show-weather-toggle" onchange="applySettings()" disabled style="cursor: not-allowed;">
-          <span class="toggle-slider" style="cursor: not-allowed;"></span>
+          <input type="checkbox" id="show-weather-toggle" disabled>
+          <span class="toggle-slider"></span>
         </label>
       </div>
       <div class="settings-section">
         <div class="control-group">
           <label>Zip Code</label>
-          <div style="display: flex; gap: 4px;">
-            <div class="search-box-wrapper">
-              <input type="text" id="city-input" placeholder="" autocomplete="off" autocapitalize="none" spellcheck="false" oninput="this.value = this.value.replace(/[^0-9]/g, ''); updateClearButtonVisibility();" onkeydown="if(event.key==='Enter'){commitWeatherSearch();}">
-              <button id="search-clear-btn" class="search-clear-btn hidden-element" onclick="clearWeatherSearch()" title="Clear Zip Code">
-                <svg viewBox="0 0 24 24">
-                  <line x1="18" y1="6" x2="6" y2="18"></line>
-                  <line x1="6" y1="6" x2="18" y2="18"></line>
-                </svg>
-              </button>
-              <button class="search-action-btn" onclick="commitWeatherSearch()" title="Search Weather">
-                <svg viewBox="0 0 24 24">
-                  <circle cx="11" cy="11" r="8"></circle>
-                  <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                </svg>
-              </button>
-            </div>
+          <div class="search-box-wrapper">
+            <input type="text" id="city-input" inputmode="numeric" autocomplete="off" autocapitalize="none" spellcheck="false">
+            <button id="search-clear-btn" class="search-clear-btn hidden-element" title="Clear Zip Code">
+              <svg viewBox="0 0 24 24">
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+              </svg>
+            </button>
+            <button id="search-btn" class="search-action-btn" title="Search Weather">
+              <svg viewBox="0 0 24 24">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+            </button>
           </div>
         </div>
         <div class="control-group">
           <label>Temp Unit</label>
-          <select id="temp-unit" onchange="applySettings(); if(savedLat&&savedLon) fetchWeather(savedLat, savedLon);">
+          <select id="temp-unit">
             <option value="F">°F</option>
             <option value="C">°C</option>
           </select>
@@ -966,830 +1075,1090 @@
     </div>
   </div>
 
+  <!-- Our code (order matters: helpers first, startup last) -->
   <script>
-    let weatherAvailable = false;
-    let savedLat = null;
-    let savedLon = null;
-    let prevHour = '';
-    let prevMinute = '';
-    let prevSecond = '';
+/* ===== js/utils.js ===== */
+/**
+ * utils.js — tiny helpers shared by every other script.
+ * (Loaded first. All scripts are plain <script> tags, so these are global.)
+ */
 
-    const snapLineH = document.getElementById('snap-line-h');
-    const snapLineV = document.getElementById('snap-line-v');
+/** Shorthand for document.getElementById. */
+function $(id) {
+  return document.getElementById(id);
+}
 
-    function makeDraggableAndResizable(el, storagePrefix, cssProp) {
-      let isDragging = false;
-      let isResizing = false;
-      let startX, startY;
-      let initialLeft, initialTop;
-      let initialScale = 1;
-      let initialDist = 0;
+/** Zero-pad a number to two digits: 5 -> "05". */
+function pad2(n) {
+  return String(n).padStart(2, '0');
+}
 
-      // Load Saved Scale First
-      const savedScale = localStorage.getItem('echo_' + storagePrefix + '_scale');
-      if (savedScale) {
-        document.documentElement.style.setProperty(cssProp, savedScale);
-      }
+/**
+ * localStorage wrapper that never throws.
+ * (Storage can be blocked or full on some browsers; the clock should still run.)
+ */
+const storage = {
+  get(key) {
+    try { return localStorage.getItem(key); } catch (e) { return null; }
+  },
+  set(key, value) {
+    try { localStorage.setItem(key, value); } catch (e) { /* ignore */ }
+  },
+  remove(key) {
+    try { localStorage.removeItem(key); } catch (e) { /* ignore */ }
+  }
+};
 
-      // Load Saved Position
-      const savedPos = localStorage.getItem(storagePrefix + '_pos');
-      if (savedPos) {
-        try {
-          const { left, top } = JSON.parse(savedPos);
-          el.style.left = left;
-          el.style.top = top;
-        } catch(e) {}
-      }
+/* ===== js/draggable.js ===== */
+/**
+ * draggable.js — lets the clock and the date/weather block be dragged around
+ * and resized (corner handle on mouse/touch, or two-finger pinch on touch).
+ *
+ * Position and size are remembered in localStorage.
+ *
+ * The dashed outline and the corner resize handle are shown while the block
+ * is in use, then fade away after HANDLE_HIDE_MS of no interaction.
+ */
 
-      function getClientCoords(e) {
-        if (e.touches && e.touches.length > 0) {
-          return { x: e.touches[0].clientX, y: e.touches[0].clientY };
-        }
-        return { x: e.clientX, y: e.clientY };
-      }
+const HANDLE_HIDE_MS = 5000; // hide the resize handle after 5 seconds idle
+const MIN_SCALE = 0.4;
+const MAX_SCALE = 2.5;
+const SNAP_THRESHOLD = 3;    // snap to screen center when within 3% of it
 
-      function onPointerDown(e) {
-        if (e.target.closest('#settings-panel') || e.target.closest('#bottom-controls')) return;
+const snapLineH = $('snap-line-h');
+const snapLineV = $('snap-line-v');
 
-        const isHandle = e.target.classList.contains('resize-handle') || e.target.closest('.resize-handle');
+/**
+ * @param {HTMLElement} el            the block to make draggable
+ * @param {string}      storagePrefix 'clock' or 'subinfo' (used for saved keys)
+ * @param {string}      cssProp       CSS variable holding the scale, e.g. '--clock-scale'
+ */
+function makeDraggableAndResizable(el, storagePrefix, cssProp) {
+  const root = document.documentElement;
+  const scaleKey = 'echo_' + storagePrefix + '_scale';
+  const posKey = storagePrefix + '_pos';
 
-        if (isHandle) {
-          isResizing = true;
-          el.classList.add('is-active');
-          const coords = getClientCoords(e);
-          startX = coords.x;
-          startY = coords.y;
-          const currentScale = parseFloat(getComputedStyle(document.documentElement).getPropertyValue(cssProp)) || 1;
-          initialScale = currentScale;
+  let isDragging = false;
+  let isResizing = false;
+  let startX = 0, startY = 0;
+  let initialCenterX = 0, initialCenterY = 0;
+  let initialScale = 1;
+  let initialPinchDist = 0;
+  let handleTimer = null;
 
-          window.addEventListener('mousemove', onPointerMove);
-          window.addEventListener('mouseup', onPointerUp);
-          window.addEventListener('touchmove', onPointerMove, { passive: false });
-          window.addEventListener('touchend', onPointerUp);
-          e.stopPropagation();
-          e.preventDefault();
-          return;
-        }
+  // ---- Restore saved size and position ------------------------------------
+  const savedScale = storage.get(scaleKey);
+  if (savedScale) root.style.setProperty(cssProp, savedScale);
 
-        // Touch Pinch Gesture
-        if (e.touches && e.touches.length === 2) {
-          isResizing = true;
-          el.classList.add('is-active');
-          initialDist = Math.hypot(
-            e.touches[0].clientX - e.touches[1].clientX,
-            e.touches[0].clientY - e.touches[1].clientY
-          );
-          initialScale = parseFloat(getComputedStyle(document.documentElement).getPropertyValue(cssProp)) || 1;
-          
-          window.addEventListener('touchmove', onPointerMove, { passive: false });
-          window.addEventListener('touchend', onPointerUp);
-          return;
-        }
+  const savedPos = storage.get(posKey);
+  if (savedPos) {
+    try {
+      const pos = JSON.parse(savedPos);
+      el.style.left = pos.left;
+      el.style.top = pos.top;
+    } catch (e) { /* ignore corrupt data */ }
+  }
 
-        isDragging = true;
-        el.classList.add('is-active');
-        const coords = getClientCoords(e);
-        startX = coords.x;
-        startY = coords.y;
+  // ---- Helpers ------------------------------------------------------------
+  function getScale() {
+    return parseFloat(getComputedStyle(root).getPropertyValue(cssProp)) || 1;
+  }
 
-        const rect = el.getBoundingClientRect();
-        initialLeft = rect.left + rect.width / 2;
-        initialTop = rect.top + rect.height / 2;
+  function getCoords(e) {
+    if (e.touches && e.touches.length > 0) {
+      return { x: e.touches[0].clientX, y: e.touches[0].clientY };
+    }
+    return { x: e.clientX, y: e.clientY };
+  }
 
-        window.addEventListener('mousemove', onPointerMove);
-        window.addEventListener('mouseup', onPointerUp);
-        window.addEventListener('touchmove', onPointerMove, { passive: false });
-        window.addEventListener('touchend', onPointerUp);
-      }
+  function getPinchDistance(e) {
+    return Math.hypot(
+      e.touches[0].clientX - e.touches[1].clientX,
+      e.touches[0].clientY - e.touches[1].clientY
+    );
+  }
 
-      function onPointerMove(e) {
-        if (isResizing) {
-          let newScale = initialScale;
-          if (e.touches && e.touches.length === 2) {
-            const dist = Math.hypot(
-              e.touches[0].clientX - e.touches[1].clientX,
-              e.touches[0].clientY - e.touches[1].clientY
-            );
-            const factor = dist / initialDist;
-            newScale = Math.min(Math.max(initialScale * factor, 0.4), 2.5);
-          } else {
-            const coords = getClientCoords(e);
-            const dx = coords.x - startX;
-            const dy = coords.y - startY;
-            const delta = (dx + dy) / 2;
-            const factor = 1 + (delta / 200);
-            newScale = Math.min(Math.max(initialScale * factor, 0.4), 2.5);
-          }
+  /** Show the outline + resize handle, and (re)start the 5 second hide timer. */
+  function revealHandle() {
+    el.classList.add('show-handle');
+    clearTimeout(handleTimer);
+    handleTimer = setTimeout(function () {
+      // Still holding/dragging? Leave it; pointer-up will restart the timer.
+      if (isDragging || isResizing) return;
+      el.classList.remove('show-handle');
+    }, HANDLE_HIDE_MS);
+  }
 
-          document.documentElement.style.setProperty(cssProp, newScale.toFixed(2));
-          localStorage.setItem('echo_' + storagePrefix + '_scale', newScale.toFixed(2));
-          return;
-        }
+  function listenForMoves() {
+    window.addEventListener('mousemove', onPointerMove);
+    window.addEventListener('mouseup', onPointerUp);
+    window.addEventListener('touchmove', onPointerMove, { passive: false });
+    window.addEventListener('touchend', onPointerUp);
+  }
 
-        if (!isDragging) return;
-        const coords = getClientCoords(e);
+  function stopListeningForMoves() {
+    window.removeEventListener('mousemove', onPointerMove);
+    window.removeEventListener('mouseup', onPointerUp);
+    window.removeEventListener('touchmove', onPointerMove);
+    window.removeEventListener('touchend', onPointerUp);
+  }
 
-        const dx = coords.x - startX;
-        const dy = coords.y - startY;
+  // ---- Pointer handlers ---------------------------------------------------
+  function onPointerDown(e) {
+    revealHandle();
 
-        let newLeft = ((initialLeft + dx) / window.innerWidth) * 100;
-        let newTop = ((initialTop + dy) / window.innerHeight) * 100;
-
-        // Snap Threshold (Snap within 3% of center)
-        const snapThreshold = 3;
-        let snappedX = false;
-        let snappedY = false;
-
-        if (Math.abs(newLeft - 50) < snapThreshold) {
-          newLeft = 50;
-          snappedX = true;
-        }
-        if (Math.abs(newTop - 50) < snapThreshold) {
-          newTop = 50;
-          snappedY = true;
-        }
-
-        if (snappedX) snapLineV.classList.add('visible');
-        else snapLineV.classList.remove('visible');
-
-        if (snappedY) snapLineH.classList.add('visible');
-        else snapLineH.classList.remove('visible');
-
-        el.style.left = `${newLeft}%`;
-        el.style.top = `${newTop}%`;
-      }
-
-      function onPointerUp() {
-        if (!isDragging && !isResizing) return;
-        isDragging = false;
-        isResizing = false;
-        el.classList.remove('is-active');
-
-        snapLineH.classList.remove('visible');
-        snapLineV.classList.remove('visible');
-
-        window.removeEventListener('mousemove', onPointerMove);
-        window.removeEventListener('mouseup', onPointerUp);
-        window.removeEventListener('touchmove', onPointerMove);
-        window.removeEventListener('touchend', onPointerUp);
-
-        localStorage.setItem(storagePrefix + '_pos', JSON.stringify({
-          left: el.style.left,
-          top: el.style.top
-        }));
-      }
-
-      el.addEventListener('mousedown', onPointerDown);
-      el.addEventListener('touchstart', onPointerDown, { passive: false });
+    // 1) Grabbing the corner handle -> resize
+    if (e.target.closest('.resize-handle')) {
+      isResizing = true;
+      const c = getCoords(e);
+      startX = c.x;
+      startY = c.y;
+      initialScale = getScale();
+      listenForMoves();
+      e.stopPropagation();
+      e.preventDefault();
+      return;
     }
 
-    function getMoonPhaseClass() {
-      const d = new Date();
-      let year = d.getFullYear();
-      let month = d.getMonth() + 1;
-      let day = d.getDate();
-      let c = 0, e = 0, jd = 0, b = 0;
-      if (month < 3) {
-        year--;
-        month += 12;
-      }
-      ++month;
-      c = 365.25 * year;
-      e = 30.6 * month;
-      jd = c + e + day - 694039.0;
-      jd /= 29.53058867;
-      b = parseInt(jd);
-      jd -= b;
-      let phase = Math.round(jd * 8);
-      if (phase >= 8) phase = 0;
-
-      const phases = [
-        'wi-moon-new',
-        'wi-moon-waxing-crescent-3',
-        'wi-moon-first-quarter',
-        'wi-moon-waxing-gibbous-3',
-        'wi-moon-full',
-        'wi-moon-waning-gibbous-3',
-        'wi-moon-third-quarter',
-        'wi-moon-waning-crescent-3'
-      ];
-      return phases[phase];
+    // 2) Two fingers -> pinch to resize
+    if (e.touches && e.touches.length === 2) {
+      isDragging = false;
+      isResizing = true;
+      initialPinchDist = getPinchDistance(e);
+      initialScale = getScale();
+      listenForMoves();
+      return;
     }
 
-    function getWeatherIconClass(code, isDay = 1) {
-      if (code === 0) return isDay ? 'wi-day-sunny' : 'wi-night-clear';
-      if (code <= 3) return isDay ? 'wi-day-cloudy' : 'wi-night-alt-cloudy';
-      if (code <= 48) return 'wi-fog';
-      if (code <= 67) return 'wi-rain';
-      if (code <= 77) return 'wi-snow';
-      if (code <= 99) return 'wi-thunderstorm';
-      return 'wi-cloud';
-    }
+    // 3) Anything else -> drag. We track the element's center because it is
+    //    positioned with translate(-50%, -50%).
+    isDragging = true;
+    const c = getCoords(e);
+    startX = c.x;
+    startY = c.y;
+    const rect = el.getBoundingClientRect();
+    initialCenterX = rect.left + rect.width / 2;
+    initialCenterY = rect.top + rect.height / 2;
+    listenForMoves();
+  }
 
-    function toggleFullscreen() {
-      if (!document.fullscreenElement) {
-        document.documentElement.requestFullscreen().catch(err => console.log(err));
-      } else if (document.exitFullscreen) {
-        document.exitFullscreen();
-      }
-    }
-
-    function createFlipCardHTML(id, hasAMPM = false, ampmVal = '') {
-      return `
-        <div id="${id}" class="flip-card">
-          ${hasAMPM ? `<span class="ampm-badge">${ampmVal}</span>` : ''}
-          <div class="card-half top top-static"><div class="digit">00</div></div>
-          <div class="card-half bottom bottom-static"><div class="digit">00</div></div>
-          <div class="card-half top top-flip"><div class="digit">00</div></div>
-          <div class="card-half bottom bottom-flip"><div class="digit">00</div></div>
-        </div>
-      `;
-    }
-
-    function performFlip(cardId, newVal) {
-      const card = document.getElementById(cardId);
-      if (!card) return;
-
-      const topStatic = card.querySelector('.top-static .digit');
-      const bottomStatic = card.querySelector('.bottom-static .digit');
-      const topFlip = card.querySelector('.top-flip .digit');
-      const bottomFlip = card.querySelector('.bottom-flip .digit');
-
-      const oldVal = bottomStatic.innerText;
-      if (oldVal === newVal) return;
-
-      card.classList.remove('flipping');
-      void card.offsetWidth;
-
-      topStatic.innerText = newVal;
-      bottomStatic.innerText = oldVal;
-      topFlip.innerText = oldVal;
-      bottomFlip.innerText = newVal;
-
-      card.classList.add('flipping');
-
-      setTimeout(() => {
-        bottomStatic.innerText = newVal;
-      }, 220);
-    }
-
-    function checkNightSchedule() {
-      const scheduleOn = document.getElementById('night-schedule-toggle').checked;
-      const nightToggle = document.getElementById('night-mode-toggle');
-      
-      nightToggle.disabled = scheduleOn;
-
-      if (!scheduleOn) return;
-
-      const now = new Date();
-      const currentMinutes = now.getHours() * 60 + now.getMinutes();
-
-      const startVal = document.getElementById('night-start-time').value;
-      const endVal = document.getElementById('night-end-time').value;
-      if (!startVal || !endVal) return;
-
-      const [startH, startM] = startVal.split(':').map(Number);
-      const [endH, endM] = endVal.split(':').map(Number);
-      const startMinutes = startH * 60 + startM;
-      const endMinutes = endH * 60 + endM;
-
-      let isWithinNight = false;
-      if (startMinutes < endMinutes) {
-        isWithinNight = currentMinutes >= startMinutes && currentMinutes < endMinutes;
+  function onPointerMove(e) {
+    if (isResizing) {
+      let factor;
+      if (e.touches && e.touches.length === 2) {
+        factor = getPinchDistance(e) / initialPinchDist;
       } else {
-        isWithinNight = currentMinutes >= startMinutes || currentMinutes < endMinutes;
+        const c = getCoords(e);
+        const delta = ((c.x - startX) + (c.y - startY)) / 2;
+        factor = 1 + delta / 200;
       }
-
-      if (nightToggle.checked !== isWithinNight) {
-        nightToggle.checked = isWithinNight;
-        applySettings();
-      }
+      const newScale = Math.min(Math.max(initialScale * factor, MIN_SCALE), MAX_SCALE);
+      root.style.setProperty(cssProp, newScale.toFixed(2));
+      revealHandle();
+      return;
     }
 
-    function updateClock() {
-      checkNightSchedule();
+    if (!isDragging) return;
 
-      const now = new Date();
-      const is12Hr = document.getElementById('time-format').value === '12';
-      const showSecs = document.getElementById('show-seconds-toggle').checked;
-      const isFlip = document.getElementById('flip-style-toggle').checked;
+    const c = getCoords(e);
+    let left = ((initialCenterX + (c.x - startX)) / window.innerWidth) * 100;
+    let top = ((initialCenterY + (c.y - startY)) / window.innerHeight) * 100;
 
-      let hours = now.getHours();
-      const ampm = (hours >= 12 ? 'PM' : 'AM').toUpperCase();
-      if (is12Hr) {
-        hours = hours % 12;
-        hours = hours ? hours : 12;
-      } else {
-        hours = String(hours).padStart(2, '0');
-      }
-      const minutes = String(now.getMinutes()).padStart(2, '0');
-      const seconds = String(now.getSeconds()).padStart(2, '0');
+    // Snap to the horizontal/vertical center and show the guide lines
+    const snappedX = Math.abs(left - 50) < SNAP_THRESHOLD;
+    const snappedY = Math.abs(top - 50) < SNAP_THRESHOLD;
+    if (snappedX) left = 50;
+    if (snappedY) top = 50;
+    snapLineV.classList.toggle('visible', snappedX);
+    snapLineH.classList.toggle('visible', snappedY);
 
-      const dateFormat = document.getElementById('date-format').value;
-      const showYear = document.getElementById('show-year-toggle').checked;
-      const showDayWeek = document.getElementById('show-day-week-toggle').checked;
+    el.style.left = left + '%';
+    el.style.top = top + '%';
+    revealHandle();
+  }
 
-      const optFull = document.getElementById('opt-full');
-      const optNumeric = document.getElementById('opt-numeric');
-      const optDot = document.getElementById('opt-dot');
-      const optIso = document.getElementById('opt-iso');
+  function onPointerUp() {
+    if (!isDragging && !isResizing) return;
+    isDragging = false;
+    isResizing = false;
 
-      if (showYear) {
-        optFull.innerText = "MONTH DD, YYYY";
-        optNumeric.innerText = "MM/DD/YYYY";
-        optDot.innerText = "DD.MM.YYYY";
-        optIso.innerText = "YYYY-MM-DD";
-      } else {
-        optFull.innerText = "MONTH DD";
-        optNumeric.innerText = "MM/DD";
-        optDot.innerText = "DD.MM";
-        optIso.innerText = "MM-DD";
-      }
+    snapLineH.classList.remove('visible');
+    snapLineV.classList.remove('visible');
+    stopListeningForMoves();
 
-      let yearNum = now.getFullYear();
-      let monthNum = now.getMonth();
-      let dayNum = now.getDate();
+    // Save the new position and size
+    storage.set(posKey, JSON.stringify({ left: el.style.left, top: el.style.top }));
+    storage.set(scaleKey, getScale().toFixed(2));
 
-      let formattedDate = '';
-      const monthsFull = ["JANUARY", "FEBRUARY", "MARCH", "APRIL", "MAY", "JUNE", "JULY", "AUGUST", "SEPTEMBER", "OCTOBER", "NOVEMBER", "DECEMBER"];
-      const daysFull = ["SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"];
+    // Let go -> start the 5 second countdown to hide the handle
+    revealHandle();
+  }
 
-      let dayNameStr = showDayWeek ? `${daysFull[now.getDay()]} ` : '';
+  el.addEventListener('mousedown', onPointerDown);
+  el.addEventListener('touchstart', onPointerDown, { passive: false });
+  // Hovering with a mouse also shows the handle (it still auto-hides after 5s)
+  el.addEventListener('mouseenter', revealHandle);
+}
 
-      if (dateFormat === 'full') {
-        let mStr = monthsFull[monthNum];
-        let dStr = String(dayNum).padStart(2, '0');
-        formattedDate = `${mStr} ${dStr}`;
-        if (showYear) formattedDate += `, ${yearNum}`;
-      } else if (dateFormat === 'numeric') {
-        let mStr = String(monthNum + 1).padStart(2, '0');
-        let dStr = String(dayNum).padStart(2, '0');
-        formattedDate = `${mStr}/${dStr}`;
-        if (showYear) formattedDate += `/${yearNum}`;
-      } else if (dateFormat === 'dot') {
-        let mStr = String(monthNum + 1).padStart(2, '0');
-        let dStr = String(dayNum).padStart(2, '0');
-        formattedDate = `${dStr}.${mStr}`;
-        if (showYear) formattedDate += `.${yearNum}`;
-      } else if (dateFormat === 'iso') {
-        let mStr = String(monthNum + 1).padStart(2, '0');
-        let dStr = String(dayNum).padStart(2, '0');
-        formattedDate = showYear ? `${yearNum}-${mStr}-${dStr}` : `${mStr}-${dStr}`;
-      }
+/* ===== js/clock.js ===== */
+/**
+ * clock.js — draws the time (plain or flip style), the date, and the moon phase.
+ * updateClock() is called once per second from main.js.
+ */
 
-      document.getElementById('date').innerText = (dayNameStr + formattedDate).toUpperCase();
-      document.getElementById('moon-icon-slot').innerHTML = `<i class="wi ${getMoonPhaseClass()}"></i>`;
+const MONTHS = ['JANUARY', 'FEBRUARY', 'MARCH', 'APRIL', 'MAY', 'JUNE', 'JULY',
+                'AUGUST', 'SEPTEMBER', 'OCTOBER', 'NOVEMBER', 'DECEMBER'];
+const DAYS = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
 
-      const timeContent = document.getElementById('time-content');
+// Weather Icons class names for the 8 moon phases
+const MOON_CLASSES = [
+  'wi-moon-new',
+  'wi-moon-waxing-crescent-3',
+  'wi-moon-first-quarter',
+  'wi-moon-waxing-gibbous-3',
+  'wi-moon-full',
+  'wi-moon-waning-gibbous-3',
+  'wi-moon-third-quarter',
+  'wi-moon-waning-crescent-3'
+];
 
-      if (isFlip) {
-        const hourVal = String(hours);
-        const minVal = minutes;
-        const secVal = seconds;
+// What is currently drawn: 'plain', 'flip' or 'flip-seconds'.
+// The clock's HTML is only rebuilt when this changes.
+let renderedLayout = '';
 
-        const hasSecClass = showSecs ? 'has-seconds' : '';
-        const currentWrap = timeContent.querySelector('.flip-clock-wrap');
-        
-        if (!currentWrap || currentWrap.classList.contains('has-seconds') !== showSecs) {
-          let wrapHTML = `<div class="flip-clock-wrap ${hasSecClass}">`;
-          wrapHTML += createFlipCardHTML('flip-hour', is12Hr, ampm);
-          wrapHTML += createFlipCardHTML('flip-min');
-          if (showSecs) wrapHTML += createFlipCardHTML('flip-sec');
-          wrapHTML += `</div>`;
-          timeContent.innerHTML = wrapHTML;
+// Last values shown on the flip cards (so we only flip when a value changes)
+let prevHour = '';
+let prevMinute = '';
+let prevSecond = '';
 
-          document.querySelectorAll('#flip-hour .digit').forEach(e => e.innerText = hourVal);
-          document.querySelectorAll('#flip-min .digit').forEach(e => e.innerText = minVal);
-          if (showSecs) {
-            document.querySelectorAll('#flip-sec .digit').forEach(e => e.innerText = secVal);
-          }
+// Day the moon icon was last drawn for (it only needs updating once a day)
+let lastMoonDay = '';
 
-          prevHour = hourVal;
-          prevMinute = minVal;
-          prevSecond = secVal;
-          return;
-        }
+/* ------------------------------------------------------------------------
+   Moon phase
+   ------------------------------------------------------------------------ */
 
-        const ampmBadge = document.querySelector('.ampm-badge');
-        if (ampmBadge) {
-          ampmBadge.style.display = is12Hr ? 'block' : 'none';
-          ampmBadge.innerText = ampm;
-        }
+/** Approximate moon phase for a date, returned as a Weather Icons class. */
+function getMoonPhaseClass(date) {
+  let year = date.getFullYear();
+  let month = date.getMonth() + 1;
+  const day = date.getDate();
 
-        if (hourVal !== prevHour) {
-          performFlip('flip-hour', hourVal);
-          prevHour = hourVal;
-        }
-        if (minVal !== prevMinute) {
-          performFlip('flip-min', minVal);
-          prevMinute = minVal;
-        }
-        if (showSecs && secVal !== prevSecond) {
-          performFlip('flip-sec', secVal);
-          prevSecond = secVal;
-        }
+  if (month < 3) {
+    year--;
+    month += 12;
+  }
+  ++month;
 
-      } else {
-        prevHour = '';
-        prevMinute = '';
-        prevSecond = '';
+  // Julian-day based estimate, divided by the length of a lunar cycle
+  let jd = 365.25 * year + 30.6 * month + day - 694039.0;
+  jd /= 29.53058867;
+  jd -= Math.floor(jd); // keep only the fraction of the current cycle
 
-        let timeStr = `${hours}:${minutes}`;
-        if (showSecs) timeStr += `:${seconds}`;
-        const ampmHTML = is12Hr ? `<span class="ampm-text">${ampm}</span>` : '';
+  let phase = Math.round(jd * 8);
+  if (phase >= 8) phase = 0;
+  return MOON_CLASSES[phase];
+}
 
-        timeContent.innerHTML = `<div id="time">${timeStr}${ampmHTML}</div>`;
-      }
-    }
+/* ------------------------------------------------------------------------
+   Date
+   ------------------------------------------------------------------------ */
 
-    function updateClearButtonVisibility() {
-      const inputVal = document.getElementById('city-input').value;
-      const clearBtn = document.getElementById('search-clear-btn');
-      if (inputVal.length > 0) {
-        clearBtn.classList.remove('hidden-element');
-      } else {
-        clearBtn.classList.add('hidden-element');
-      }
-    }
+/** The date dropdown shows examples that change depending on the Year toggle. */
+function updateDateFormatLabels() {
+  const withYear = $('show-year-toggle').checked;
+  $('opt-full').textContent    = withYear ? 'MONTH DD, YYYY' : 'MONTH DD';
+  $('opt-numeric').textContent = withYear ? 'MM/DD/YYYY'     : 'MM/DD';
+  $('opt-dot').textContent     = withYear ? 'DD.MM.YYYY'     : 'DD.MM';
+  $('opt-iso').textContent     = withYear ? 'YYYY-MM-DD'     : 'MM-DD';
+}
 
-    function clearWeatherSearch() {
-      document.getElementById('city-input').value = '';
-      updateClearButtonVisibility();
-      commitWeatherSearch();
-    }
+function formatDate(now, format, showYear, showDayOfWeek) {
+  const year = now.getFullYear();
+  const mm = pad2(now.getMonth() + 1);
+  const dd = pad2(now.getDate());
+  let text;
 
-    function commitWeatherSearch() {
-      const query = document.getElementById('city-input').value.trim();
-      updateClearButtonVisibility();
-      if (!query) {
-        savedLat = null;
-        savedLon = null;
-        localStorage.removeItem('echo_lat');
-        localStorage.removeItem('echo_lon');
-        localStorage.removeItem('echo_query');
-        disableWeatherOption();
-        return;
-      }
+  switch (format) {
+    case 'numeric':
+      text = mm + '/' + dd + (showYear ? '/' + year : '');
+      break;
+    case 'dot':
+      text = dd + '.' + mm + (showYear ? '.' + year : '');
+      break;
+    case 'iso':
+      text = showYear ? year + '-' + mm + '-' + dd : mm + '-' + dd;
+      break;
+    default: // 'full'
+      text = MONTHS[now.getMonth()] + ' ' + dd + (showYear ? ', ' + year : '');
+  }
 
-      document.getElementById('weather-container').classList.remove('hidden-element');
-      document.getElementById('weather-temp').innerText = '';
-      document.getElementById('weather-icon-slot').innerHTML = '';
-      document.getElementById('moon-icon-slot').innerHTML = '';
-      
-      fetch(`https://api.zippopotam.us/us/${query}`)
-        .then(res => {
-          if (!res.ok) throw new Error("ZIP not found");
-          return res.json();
-        })
-        .then(data => {
-          if (data && data.places && data.places.length > 0) {
-            savedLat = parseFloat(data.places[0].latitude);
-            savedLon = parseFloat(data.places[0].longitude);
-            
-            localStorage.setItem('echo_lat', savedLat);
-            localStorage.setItem('echo_lon', savedLon);
-            localStorage.setItem('echo_query', query);
-            document.getElementById('city-input').value = query;
-            updateClearButtonVisibility();
-            
-            enableWeatherOption();
-            document.getElementById('show-weather-toggle').checked = true;
-            fetchWeather(savedLat, savedLon);
-          } else {
-            throw new Error("ZIP not found");
-          }
-        })
-        .catch(() => {
-          fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(query)}&count=1&language=en&format=json`)
-            .then(res => res.json())
-            .then(data => {
-              if (data.results && data.results.length > 0) {
-                const place = data.results[0];
-                savedLat = place.latitude;
-                savedLon = place.longitude;
-                localStorage.setItem('echo_lat', savedLat);
-                localStorage.setItem('echo_lon', savedLon);
-                localStorage.setItem('echo_query', query);
-                document.getElementById('city-input').value = query;
-                updateClearButtonVisibility();
-                
-                enableWeatherOption();
-                document.getElementById('show-weather-toggle').checked = true;
-                fetchWeather(savedLat, savedLon);
-              } else {
-                alert("ZIP code not found. Please try another.");
-                revertCityInput();
-              }
-            })
-            .catch(() => revertCityInput());
-        });
-    }
+  const dayName = showDayOfWeek ? DAYS[now.getDay()] + ' ' : '';
+  return (dayName + text).toUpperCase();
+}
 
-    function revertCityInput() {
-      const savedQuery = localStorage.getItem('echo_query') || '';
-      document.getElementById('city-input').value = savedQuery;
-      updateClearButtonVisibility();
-    }
+function updateDate(now) {
+  $('date').textContent = formatDate(
+    now,
+    $('date-format').value,
+    $('show-year-toggle').checked,
+    $('show-day-week-toggle').checked
+  );
 
-    function fetchWeather(lat, lon) {
-      const unit = document.getElementById('temp-unit').value === 'C' ? 'celsius' : 'fahrenheit';
-      const unitSymbol = document.getElementById('temp-unit').value === 'C' ? '°C' : '°F';
-      const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current_weather=true&temperature_unit=${unit}`;
-      
-      fetch(url)
-        .then(res => res.json())
-        .then(data => {
-          const temp = Math.round(data.current_weather.temperature);
-          const code = data.current_weather.weathercode;
-          const isDay = data.current_weather.is_day;
-          
-          document.getElementById('weather-temp').innerText = `${temp}${unitSymbol}`;
-          
-          const iconClass = getWeatherIconClass(code, isDay);
-          document.getElementById('weather-icon-slot').innerHTML = `<i class="wi ${iconClass}"></i>`;
-          document.getElementById('moon-icon-slot').innerHTML = `<i class="wi ${getMoonPhaseClass()}"></i>`;
-          
-          enableWeatherOption();
-          applySettings();
-        })
-        .catch(() => disableWeatherOption());
-    }
+  // Redraw the moon icon only when the day changes
+  const today = now.toDateString();
+  if (today !== lastMoonDay) {
+    lastMoonDay = today;
+    $('moon-icon-slot').innerHTML = '<i class="wi ' + getMoonPhaseClass(now) + '"></i>';
+  }
+}
 
-    function disableWeatherOption() {
-      weatherAvailable = false;
-      const weatherToggle = document.getElementById('show-weather-toggle');
-      weatherToggle.checked = false;
-      weatherToggle.disabled = true;
-      document.getElementById('weather-container').classList.add('hidden-element');
-      localStorage.setItem('echo_show_weather', 'false');
-    }
+/* ------------------------------------------------------------------------
+   Flip clock
+   ------------------------------------------------------------------------ */
 
-    function enableWeatherOption() {
-      weatherAvailable = true;
-      const weatherToggle = document.getElementById('show-weather-toggle');
-      weatherToggle.disabled = false;
-      weatherToggle.style.cursor = 'pointer';
-      document.querySelector('.toggle-switch:has(#show-weather-toggle) .toggle-slider').style.cursor = 'pointer';
-      applySettings();
-    }
+/** HTML for one flip card. Pass ampm to add the AM/PM badge (hour card only). */
+function createFlipCardHTML(id, value, ampm) {
+  const digit = '<div class="digit">' + value + '</div>';
+  return '<div id="' + id + '" class="flip-card">' +
+           (ampm !== undefined ? '<span class="ampm-badge">' + ampm + '</span>' : '') +
+           '<div class="card-half top top-static">' + digit + '</div>' +
+           '<div class="card-half bottom bottom-static">' + digit + '</div>' +
+           '<div class="card-half top top-flip">' + digit + '</div>' +
+           '<div class="card-half bottom bottom-flip">' + digit + '</div>' +
+         '</div>';
+}
 
-    function applySettings() {
-      const fontFamily = document.getElementById('font-select').value;
-      const userSliderWeight = document.getElementById('font-weight-slider').value;
+/** Animate one card from its current number to newVal. */
+function performFlip(cardId, newVal) {
+  const card = $(cardId);
+  if (!card) return;
 
-      const nightScheduleOn = document.getElementById('night-schedule-toggle').checked;
-      const nightToggle = document.getElementById('night-mode-toggle');
-      nightToggle.disabled = nightScheduleOn;
+  const topStatic = card.querySelector('.top-static .digit');
+  const bottomStatic = card.querySelector('.bottom-static .digit');
+  const topFlip = card.querySelector('.top-flip .digit');
+  const bottomFlip = card.querySelector('.bottom-flip .digit');
 
-      const nightModeOn = nightToggle.checked;
-      const activeFontWeight = nightModeOn ? '800' : userSliderWeight;
+  const oldVal = bottomStatic.textContent;
+  if (oldVal === newVal) return;
 
-      document.documentElement.style.setProperty('--clock-font-family', fontFamily);
-      document.documentElement.style.setProperty('--clock-font-weight', activeFontWeight);
+  // Restart the CSS animation
+  card.classList.remove('flipping');
+  void card.offsetWidth;
 
-      const digitColorInput = document.getElementById('digit-color-input');
-      const bgTypeSelect = document.getElementById('bg-type');
-      const color1Input = document.getElementById('color1');
-      const color2Input = document.getElementById('color2');
-      const color1Label = document.getElementById('color1-label');
+  topStatic.textContent = newVal;     // revealed as the top flap falls
+  bottomStatic.textContent = oldVal;  // stays until the bottom flap lands
+  topFlip.textContent = oldVal;       // the falling flap shows the old number
+  bottomFlip.textContent = newVal;    // the landing flap shows the new number
 
-      color1Label.innerText = 'Color 1';
+  card.classList.add('flipping');
 
-      if (nightModeOn) {
-        document.documentElement.style.setProperty('--bg-style', '#000000');
-        document.documentElement.style.setProperty('--digit-color', '#660000');
-        document.documentElement.style.setProperty('--subtext-color', 'rgba(102, 0, 0, 0.75)');
-        document.documentElement.style.setProperty('--card-bg', '#050000');
-        color2Input.disabled = false;
-      } else {
-        document.documentElement.style.setProperty('--subtext-color', 'rgba(255, 255, 255, 0.75)');
-        document.documentElement.style.setProperty('--card-bg', '#111e14');
+  // Once the animation is over, the static bottom can show the new number
+  setTimeout(function () { bottomStatic.textContent = newVal; }, 220);
+}
 
-        const digitColor = digitColorInput.value;
-        document.documentElement.style.setProperty('--digit-color', digitColor);
+function renderFlipClock(hour, minute, second, ampm, is12Hr, showSecs) {
+  const layout = showSecs ? 'flip-seconds' : 'flip';
 
-        const bgType = bgTypeSelect.value;
-        const c1 = color1Input.value;
-        const c2 = color2Input.value;
+  // (Re)build the cards if we just switched layouts
+  if (renderedLayout !== layout) {
+    $('time-content').innerHTML =
+      '<div class="flip-clock-wrap' + (showSecs ? ' has-seconds' : '') + '">' +
+        createFlipCardHTML('flip-hour', hour, ampm) +
+        createFlipCardHTML('flip-min', minute) +
+        (showSecs ? createFlipCardHTML('flip-sec', second) : '') +
+      '</div>';
+    renderedLayout = layout;
+    prevHour = hour;
+    prevMinute = minute;
+    prevSecond = second;
+  }
 
-        let bgStyle = c1;
-        if (bgType === 'solid') {
-          color2Input.disabled = true;
-          bgStyle = c1;
-        } else {
-          color2Input.disabled = false;
-          if (bgType === 'gradient-linear') bgStyle = `linear-gradient(135deg, ${c1}, ${c2})`;
-          else if (bgType === 'gradient-radial') bgStyle = `radial-gradient(circle at center, ${c1}, ${c2})`;
-        }
+  // AM/PM badge is always present; just show/hide it
+  const badge = document.querySelector('.ampm-badge');
+  badge.style.display = is12Hr ? 'block' : 'none';
+  badge.textContent = ampm;
 
-        document.documentElement.style.setProperty('--bg-style', bgStyle);
-      }
+  if (hour !== prevHour) {
+    performFlip('flip-hour', hour);
+    prevHour = hour;
+  }
+  if (minute !== prevMinute) {
+    performFlip('flip-min', minute);
+    prevMinute = minute;
+  }
+  if (showSecs && second !== prevSecond) {
+    performFlip('flip-sec', second);
+    prevSecond = second;
+  }
+}
 
-      const nightStartVal = document.getElementById('night-start-time').value;
-      const nightEndVal = document.getElementById('night-end-time').value;
+/* ------------------------------------------------------------------------
+   Plain digital clock
+   ------------------------------------------------------------------------ */
 
-      const dateShow = nightModeOn ? false : document.getElementById('show-date-toggle').checked;
-      document.getElementById('date').classList.toggle('hidden-element', !dateShow);
+function renderPlainClock(hour, minute, second, ampm, is12Hr, showSecs) {
+  if (renderedLayout !== 'plain') {
+    $('time-content').innerHTML =
+      '<div id="time"><span id="time-digits"></span><span class="ampm-text"></span></div>';
+    renderedLayout = 'plain';
+  }
 
-      const weatherShow = nightModeOn ? false : (document.getElementById('show-weather-toggle').checked && weatherAvailable);
-      document.getElementById('weather-container').classList.toggle('hidden-element', !weatherShow);
-      
-      const flipOn = document.getElementById('flip-style-toggle').checked;
-      const secondsOn = document.getElementById('show-seconds-toggle').checked;
-      const yearOn = document.getElementById('show-year-toggle').checked;
-      const dayWeekOn = document.getElementById('show-day-week-toggle').checked;
+  $('time-digits').textContent = hour + ':' + minute + (showSecs ? ':' + second : '');
+  document.querySelector('#time .ampm-text').textContent = is12Hr ? ampm : '';
+}
 
-      localStorage.setItem('echo_night_mode', nightModeOn ? 'on' : 'off');
-      localStorage.setItem('echo_night_schedule', nightScheduleOn ? 'on' : 'off');
-      localStorage.setItem('echo_night_start', nightStartVal);
-      localStorage.setItem('echo_night_end', nightEndVal);
-      localStorage.setItem('echo_flip', flipOn ? 'on' : 'off');
-      localStorage.setItem('echo_font', fontFamily);
-      localStorage.setItem('echo_font_weight', userSliderWeight);
-      localStorage.setItem('echo_format', document.getElementById('time-format').value);
-      localStorage.setItem('echo_seconds', secondsOn ? 'on' : 'off');
-      localStorage.setItem('echo_date_toggle', document.getElementById('show-date-toggle').checked ? 'on' : 'off');
-      localStorage.setItem('echo_date_format', document.getElementById('date-format').value);
-      localStorage.setItem('echo_show_year', yearOn ? 'on' : 'off');
-      localStorage.setItem('echo_show_day_week', dayWeekOn ? 'on' : 'off');
-      localStorage.setItem('echo_weather_toggle', document.getElementById('show-weather-toggle').checked ? 'on' : 'off');
-      localStorage.setItem('echo_temp_unit', document.getElementById('temp-unit').value);
-      localStorage.setItem('echo_digit_color', digitColorInput.value);
-      localStorage.setItem('echo_bgtype', bgTypeSelect.value);
-      localStorage.setItem('echo_c1', color1Input.value);
-      localStorage.setItem('echo_c2', color2Input.value);
+/* ------------------------------------------------------------------------
+   Main tick
+   ------------------------------------------------------------------------ */
 
-      updateClock();
-    }
+function updateClock() {
+  checkNightSchedule(); // switches night mode on/off if a schedule is set
 
-    function loadSavedSettings() {
-      if (localStorage.getItem('echo_font')) {
-        if (localStorage.getItem('echo_night_mode')) {
-          document.getElementById('night-mode-toggle').checked = localStorage.getItem('echo_night_mode') === 'on';
-        }
-        if (localStorage.getItem('echo_night_schedule')) {
-          document.getElementById('night-schedule-toggle').checked = localStorage.getItem('echo_night_schedule') === 'on';
-        }
-        if (localStorage.getItem('echo_night_start')) {
-          document.getElementById('night-start-time').value = localStorage.getItem('echo_night_start');
-        }
-        if (localStorage.getItem('echo_night_end')) {
-          document.getElementById('night-end-time').value = localStorage.getItem('echo_night_end');
-        }
+  const now = new Date();
+  const is12Hr = $('time-format').value === '12';
+  const showSecs = $('show-seconds-toggle').checked;
+  const isFlip = $('flip-style-toggle').checked;
 
-        document.getElementById('flip-style-toggle').checked = (localStorage.getItem('echo_flip') || 'off') === 'on';
-        document.getElementById('font-select').value = localStorage.getItem('echo_font');
-        
-        if (localStorage.getItem('echo_font_weight')) {
-          document.getElementById('font-weight-slider').value = localStorage.getItem('echo_font_weight');
-        }
+  const rawHour = now.getHours();
+  const ampm = rawHour >= 12 ? 'PM' : 'AM';
+  const hour = is12Hr ? String(rawHour % 12 || 12) : pad2(rawHour);
+  const minute = pad2(now.getMinutes());
+  const second = pad2(now.getSeconds());
 
-        document.getElementById('time-format').value = localStorage.getItem('echo_format');
-        
-        if (localStorage.getItem('echo_seconds')) {
-          document.getElementById('show-seconds-toggle').checked = localStorage.getItem('echo_seconds') === 'on';
-        }
-        
-        if (localStorage.getItem('echo_date_toggle')) {
-          document.getElementById('show-date-toggle').checked = localStorage.getItem('echo_date_toggle') === 'on';
-        }
+  updateDate(now);
 
-        if (localStorage.getItem('echo_date_format')) {
-          document.getElementById('date-format').value = localStorage.getItem('echo_date_format');
-        }
-        if (localStorage.getItem('echo_show_year')) {
-          document.getElementById('show-year-toggle').checked = localStorage.getItem('echo_show_year') === 'on';
-        }
-        if (localStorage.getItem('echo_show_day_week')) {
-          document.getElementById('show-day-week-toggle').checked = localStorage.getItem('echo_show_day_week') === 'on';
-        }
+  if (isFlip) {
+    renderFlipClock(hour, minute, second, ampm, is12Hr, showSecs);
+  } else {
+    renderPlainClock(hour, minute, second, ampm, is12Hr, showSecs);
+  }
+}
 
-        if (localStorage.getItem('echo_weather_toggle')) {
-          document.getElementById('show-weather-toggle').checked = localStorage.getItem('echo_weather_toggle') === 'on';
-        }
+/* ===== js/weather.js ===== */
+/**
+ * weather.js — zip code lookup and current weather (via free Open-Meteo / Zippopotam APIs).
+ *
+ * STARTUP BUG FIX
+ * ---------------
+ * Before, a single failed weather request at startup (very common right after
+ * the Echo Show boots, before Wi-Fi is fully up) turned weather off for good
+ * and wiped the "show weather" preference. Now:
+ *   - a saved zip code always keeps weather enabled,
+ *   - failed requests are retried automatically (10s, 20s, 40s ... up to 5 min),
+ *   - the weather also reloads as soon as the browser reports it is back online,
+ *   - the weather block stays hidden until real data has arrived (no empty box).
+ */
 
-        if (localStorage.getItem('echo_temp_unit')) {
-          document.getElementById('temp-unit').value = localStorage.getItem('echo_temp_unit');
-        }
-        if (localStorage.getItem('echo_digit_color')) {
-          document.getElementById('digit-color-input').value = localStorage.getItem('echo_digit_color');
-        }
-        if (localStorage.getItem('echo_bgtype')) {
-          document.getElementById('bg-type').value = localStorage.getItem('echo_bgtype');
-        }
-        if (localStorage.getItem('echo_c1')) {
-          document.getElementById('color1').value = localStorage.getItem('echo_c1');
-        }
-        if (localStorage.getItem('echo_c2')) {
-          document.getElementById('color2').value = localStorage.getItem('echo_c2');
-        }
-      }
+const WEATHER_REFRESH_MS = 5 * 60 * 1000; // refresh every 5 minutes
+const WEATHER_RETRY_MIN_MS = 10 * 1000;   // first retry after a failure
 
-      savedLat = localStorage.getItem('echo_lat');
-      savedLon = localStorage.getItem('echo_lon');
-      const savedQuery = localStorage.getItem('echo_query');
-      if (savedQuery) {
-        document.getElementById('city-input').value = savedQuery;
-      }
-      updateClearButtonVisibility();
+const weather = {
+  lat: null,
+  lon: null,
+  loaded: false,                    // true once we have data to show
+  requestId: 0,                     // lets us ignore out-of-date responses
+  timer: null,                      // next scheduled refresh/retry
+  retryDelay: WEATHER_RETRY_MIN_MS
+};
 
-      if (savedLat && savedLon) {
-        enableWeatherOption();
-        if (!localStorage.getItem('echo_weather_toggle')) {
-          document.getElementById('show-weather-toggle').checked = true;
-        }
-        fetchWeather(savedLat, savedLon);
-      } else {
-        disableWeatherOption();
-      }
+let searchPending = false; // true while a zip code lookup is in progress
 
-      applySettings();
-      showControls();
-    }
+/** fetch() + JSON, giving up after timeoutMs so a stalled connection can't hang forever. */
+function fetchJson(url, timeoutMs) {
+  return new Promise(function (resolve, reject) {
+    const timer = setTimeout(function () { reject(new Error('timed out')); }, timeoutMs);
+    fetch(url)
+      .then(function (res) {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.json();
+      })
+      .then(
+        function (data) { clearTimeout(timer); resolve(data); },
+        function (err) { clearTimeout(timer); reject(err); }
+      );
+  });
+}
 
-    let controlHideTimer;
+/** True when a zip code has been saved and located. */
+function hasLocation() {
+  return weather.lat !== null && weather.lon !== null;
+}
 
-    function showControls() {
-      const controls = document.getElementById('bottom-controls');
-      controls.classList.add('visible');
-      document.body.classList.remove('hide-cursor');
-      resetControlHideTimer();
-    }
+/** Map an Open-Meteo weather code to a Weather Icons class. */
+function getWeatherIconClass(code, isDay) {
+  if (code === 0) return isDay ? 'wi-day-sunny' : 'wi-night-clear';
+  if (code <= 3)  return isDay ? 'wi-day-cloudy' : 'wi-night-alt-cloudy';
+  if (code <= 48) return 'wi-fog';
+  if (code <= 67) return 'wi-rain';
+  if (code <= 77) return 'wi-snow';
+  if (code <= 82) return 'wi-rain';   // rain showers
+  if (code <= 86) return 'wi-snow';   // snow showers
+  return 'wi-thunderstorm';
+}
 
-    function hideControls() {
-      const panel = document.getElementById('settings-panel');
-      if (panel.classList.contains('hidden')) {
-        const controls = document.getElementById('bottom-controls');
-        controls.classList.remove('visible');
-        document.body.classList.add('hide-cursor');
-      }
-    }
+/* ------------------------------------------------------------------------
+   Fetching the weather
+   ------------------------------------------------------------------------ */
 
-    function resetControlHideTimer() {
-      clearTimeout(controlHideTimer);
-      controlHideTimer = setTimeout(() => {
-        hideControls();
-      }, 5000);
-    }
+function fetchWeather() {
+  if (!hasLocation()) return;
 
-    function toggleSettings(event) {
-      if (event) event.stopPropagation();
-      const panel = document.getElementById('settings-panel');
-      if (panel.classList.contains('hidden')) {
-        panel.classList.remove('hidden');
-        clearTimeout(controlHideTimer);
-      } else {
-        closeSettings();
-      }
-    }
+  clearTimeout(weather.timer);
+  const requestId = ++weather.requestId;
+  const useCelsius = $('temp-unit').value === 'C';
 
-    function closeSettings() {
-      const panel = document.getElementById('settings-panel');
-      panel.classList.add('hidden');
-      revertCityInput();
-      resetControlHideTimer();
-    }
+  const url = 'https://api.open-meteo.com/v1/forecast' +
+    '?latitude=' + weather.lat +
+    '&longitude=' + weather.lon +
+    '&current_weather=true' +
+    '&temperature_unit=' + (useCelsius ? 'celsius' : 'fahrenheit');
 
-    document.addEventListener('click', (event) => {
-      showControls();
-      const panel = document.getElementById('settings-panel');
-      const settingsIcon = document.getElementById('settings-icon');
-      const cityInput = document.getElementById('city-input');
+  fetch(url)
+    .then(function (res) {
+      if (!res.ok) throw new Error('Weather request failed: ' + res.status);
+      return res.json();
+    })
+    .then(function (data) {
+      if (requestId !== weather.requestId) return; // location changed meanwhile
 
-      if (!panel.classList.contains('hidden')) {
-        if (!panel.contains(event.target) && !settingsIcon.contains(event.target)) {
-          closeSettings();
-        } 
-        else if (!cityInput.contains(event.target)) {
-          const currentInput = cityInput.value.trim();
-          const savedQuery = localStorage.getItem('echo_query') || '';
-          if (currentInput !== savedQuery) {
-            revertCityInput();
-          }
-        }
-      }
+      const current = data.current_weather;
+      $('weather-temp').textContent = Math.round(current.temperature) + (useCelsius ? '°C' : '°F');
+      $('weather-icon-slot').innerHTML =
+        '<i class="wi ' + getWeatherIconClass(current.weathercode, current.is_day) + '"></i>';
+
+      weather.loaded = true;
+      weather.retryDelay = WEATHER_RETRY_MIN_MS;
+      applyVisibility();
+      weather.timer = setTimeout(fetchWeather, WEATHER_REFRESH_MS);
+    })
+    .catch(function (err) {
+      if (requestId !== weather.requestId) return;
+      console.warn(err);
+      // Keep whatever is on screen and try again, waiting longer each time
+      weather.timer = setTimeout(fetchWeather, weather.retryDelay);
+      weather.retryDelay = Math.min(weather.retryDelay * 2, WEATHER_REFRESH_MS);
     });
+}
 
-    document.addEventListener('mousemove', () => { showControls(); });
-    document.addEventListener('touchstart', () => { showControls(); });
+/* ------------------------------------------------------------------------
+   Saved location
+   ------------------------------------------------------------------------ */
 
-    makeDraggableAndResizable(document.getElementById('time-container'), 'clock', '--clock-scale');
-    makeDraggableAndResizable(document.getElementById('sub-info'), 'subinfo', '--subinfo-scale');
+/**
+ * Restore the saved zip code on startup and fetch the weather right away.
+ * Call after loadSavedSettings() and before applySettings().
+ */
+function initWeather() {
+  const lat = parseFloat(storage.get('echo_lat'));
+  const lon = parseFloat(storage.get('echo_lon'));
+  if (!isNaN(lat) && !isNaN(lon)) {
+    weather.lat = lat;
+    weather.lon = lon;
+  }
 
-    setInterval(updateClock, 1000);
-    loadSavedSettings();
+  $('city-input').value = storage.get('echo_query') || '';
+  updateClearButtonVisibility();
 
-    setInterval(() => {
-      if (savedLat && savedLon && weatherAvailable) {
-        fetchWeather(savedLat, savedLon);
+  const toggle = $('show-weather-toggle');
+  if (hasLocation()) {
+    // First run with a zip code: default the toggle to ON
+    if (storage.get('echo_weather_toggle') === null) toggle.checked = true;
+  } else {
+    toggle.checked = false;
+  }
+  updateWeatherToggleState();
+
+  fetchWeather();
+
+  // Retry immediately when the network comes back
+  window.addEventListener('online', fetchWeather);
+}
+
+/** The weather switch only works once a zip code has been saved. */
+function updateWeatherToggleState() {
+  const toggle = $('show-weather-toggle');
+  toggle.disabled = !hasLocation();
+  toggle.parentElement.title = hasLocation()
+    ? 'Toggle Weather'
+    : 'Weather disabled until a zip code is searched';
+}
+
+function setLocation(lat, lon, query) {
+  weather.lat = lat;
+  weather.lon = lon;
+  weather.loaded = false;
+  weather.retryDelay = WEATHER_RETRY_MIN_MS;
+
+  storage.set('echo_lat', lat);
+  storage.set('echo_lon', lon);
+  storage.set('echo_query', query);
+
+  $('city-input').value = query;
+  updateClearButtonVisibility();
+
+  $('show-weather-toggle').checked = true;
+  updateWeatherToggleState();
+  fetchWeather();
+  applySettings();
+}
+
+function clearLocation() {
+  weather.lat = null;
+  weather.lon = null;
+  weather.loaded = false;
+  weather.requestId++;            // ignore any request still in flight
+  clearTimeout(weather.timer);
+
+  storage.remove('echo_lat');
+  storage.remove('echo_lon');
+  storage.remove('echo_query');
+
+  $('show-weather-toggle').checked = false;
+  updateWeatherToggleState();
+  applySettings();
+}
+
+/* ------------------------------------------------------------------------
+   Zip code search box
+   ------------------------------------------------------------------------ */
+
+/** Show the little "x" only when there is something to clear. */
+function updateClearButtonVisibility() {
+  $('search-clear-btn').classList.toggle('hidden-element', $('city-input').value.length === 0);
+}
+
+/** Put the saved zip code back in the box (used when a search is abandoned). */
+function revertCityInput() {
+  $('city-input').value = storage.get('echo_query') || '';
+  updateClearButtonVisibility();
+}
+
+function clearWeatherSearch() {
+  $('city-input').value = '';
+  commitWeatherSearch();
+}
+
+/**
+ * Turn a zip code into coordinates. Three free services are tried in order;
+ * the first one that answers wins. If all fail, the error lists what each said.
+ */
+function lookupLocation(query) {
+  const TIMEOUT = 10000;
+  const q = encodeURIComponent(query);
+
+  const services = [
+    {
+      name: 'zippopotam',
+      run: function () {
+        return fetchJson('https://api.zippopotam.us/us/' + q, TIMEOUT).then(function (data) {
+          if (!data.places || !data.places.length) throw new Error('Location not found');
+          return { lat: parseFloat(data.places[0].latitude), lon: parseFloat(data.places[0].longitude) };
+        });
       }
-    }, 5 * 60 * 1000);
+    },
+    {
+      name: 'open-meteo',
+      run: function () {
+        return fetchJson('https://geocoding-api.open-meteo.com/v1/search?name=' + q +
+                         '&count=1&language=en&format=json', TIMEOUT).then(function (data) {
+          if (!data.results || !data.results.length) throw new Error('Location not found');
+          return { lat: data.results[0].latitude, lon: data.results[0].longitude };
+        });
+      }
+    },
+    {
+      name: 'openstreetmap',
+      run: function () {
+        return fetchJson('https://nominatim.openstreetmap.org/search?format=json&limit=1' +
+                         '&countrycodes=us&postalcode=' + q, TIMEOUT).then(function (data) {
+          if (!data.length) throw new Error('Location not found');
+          return { lat: parseFloat(data[0].lat), lon: parseFloat(data[0].lon) };
+        });
+      }
+    }
+  ];
+
+  const failures = [];
+
+  function tryService(index) {
+    if (index >= services.length) {
+      // Every service failed. If they all said "no such zip" it is a typo,
+      // otherwise it is a connection problem.
+      const typo = failures.every(function (f) {
+        return f.message === 'Location not found' || f.message === 'HTTP 404';
+      });
+      const err = new Error(typo ? 'Location not found' : 'Network problem');
+      err.details = failures.map(function (f) { return f.name + ': ' + f.message; }).join('; ');
+      throw err;
+    }
+    return services[index].run().catch(function (err) {
+      failures.push({ name: services[index].name, message: err.message });
+      return tryService(index + 1);
+    });
+  }
+
+  return tryService(0);
+}
+
+/** Search button / Enter key. An empty box removes the saved zip code. */
+function commitWeatherSearch() {
+  if (searchPending) return;
+
+  const query = $('city-input').value.trim();
+  updateClearButtonVisibility();
+
+  if (!query) {
+    clearLocation();
+    return;
+  }
+
+  searchPending = true;
+
+  lookupLocation(query)
+    .then(function (loc) {
+      searchPending = false;
+      setLocation(loc.lat, loc.lon, query);
+    })
+    .catch(function (err) {
+      searchPending = false;
+      console.warn(err);
+      // No pop-up or message: the typed zip stays in the box so it can be fixed or retried
+    });
+}
+
+/* ===== js/settings.js ===== */
+/**
+ * settings.js — reads the settings panel, applies it to the page (colors, fonts,
+ * what is visible, night mode) and saves/restores it in localStorage.
+ */
+
+/**
+ * Every saved setting: element id -> localStorage key.
+ * Checkboxes are stored as 'on' / 'off', everything else as its value.
+ * (Keys are unchanged from the original file, so existing saved settings still load.)
+ */
+const SETTING_KEYS = {
+  'flip-style-toggle':     'echo_flip',
+  'font-select':          'echo_font',
+  'font-weight-slider':   'echo_font_weight',
+  'time-format':          'echo_format',
+  'show-seconds-toggle':  'echo_seconds',
+  'bg-type':              'echo_bgtype',
+  'color1':               'echo_c1',
+  'color2':               'echo_c2',
+  'digit-color-input':    'echo_digit_color',
+  'night-mode-toggle':    'echo_night_mode',
+  'night-schedule-toggle':'echo_night_schedule',
+  'night-start-time':     'echo_night_start',
+  'night-end-time':       'echo_night_end',
+  'show-date-toggle':     'echo_date_toggle',
+  'date-format':          'echo_date_format',
+  'show-year-toggle':     'echo_show_year',
+  'show-day-week-toggle': 'echo_show_day_week',
+  'show-weather-toggle':  'echo_weather_toggle',
+  'temp-unit':            'echo_temp_unit'
+};
+
+/* ------------------------------------------------------------------------
+   Save / load
+   ------------------------------------------------------------------------ */
+
+function loadSavedSettings() {
+  Object.keys(SETTING_KEYS).forEach(function (id) {
+    const stored = storage.get(SETTING_KEYS[id]);
+    if (stored === null) return; // never saved -> keep the default from index.html
+
+    const control = $(id);
+    if (control.type === 'checkbox') control.checked = (stored === 'on');
+    else control.value = stored;
+  });
+}
+
+function saveSettings() {
+  Object.keys(SETTING_KEYS).forEach(function (id) {
+    const control = $(id);
+    const value = control.type === 'checkbox' ? (control.checked ? 'on' : 'off') : control.value;
+    storage.set(SETTING_KEYS[id], value);
+  });
+}
+
+/* ------------------------------------------------------------------------
+   Night mode
+   ------------------------------------------------------------------------ */
+
+function isNightMode() {
+  return $('night-mode-toggle').checked;
+}
+
+/** If a night schedule is set, turn night mode on/off to match the current time. */
+function checkNightSchedule() {
+  if (!$('night-schedule-toggle').checked) return;
+
+  const startVal = $('night-start-time').value;
+  const endVal = $('night-end-time').value;
+  if (!startVal || !endVal) return;
+
+  const now = new Date();
+  const current = now.getHours() * 60 + now.getMinutes();
+  const start = toMinutes(startVal);
+  const end = toMinutes(endVal);
+
+  // The window can cross midnight (e.g. 22:00 -> 07:00)
+  const isNight = start < end
+    ? (current >= start && current < end)
+    : (current >= start || current < end);
+
+  const nightToggle = $('night-mode-toggle');
+  if (nightToggle.checked !== isNight) {
+    nightToggle.checked = isNight;
+    applySettings();
+  }
+}
+
+/** "22:30" -> minutes since midnight. */
+function toMinutes(timeString) {
+  const parts = timeString.split(':').map(Number);
+  return parts[0] * 60 + parts[1];
+}
+
+/* ------------------------------------------------------------------------
+   Applying settings to the page
+   ------------------------------------------------------------------------ */
+
+/**
+ * Background styles. Each returns the CSS background, plus (for patterns) the
+ * size of the repeating tile. Patterns also switch off the slow drifting animation.
+ * a = Color 1, b = Color 2.
+ */
+const BACKGROUNDS = {
+  'solid':               function (a, b) { return { css: a }; },
+  'gradient-linear':     function (a, b) { return { css: 'linear-gradient(135deg, ' + a + ', ' + b + ')' }; },
+  'gradient-vertical':   function (a, b) { return { css: 'linear-gradient(180deg, ' + a + ', ' + b + ')' }; },
+  'gradient-horizontal': function (a, b) { return { css: 'linear-gradient(90deg, ' + a + ', ' + b + ')' }; },
+  'gradient-radial':     function (a, b) { return { css: 'radial-gradient(circle at center, ' + a + ', ' + b + ')' }; },
+  'gradient-spotlight':  function (a, b) { return { css: 'radial-gradient(ellipse at top, ' + a + ', ' + b + ')' }; },
+  'gradient-glow':       function (a, b) { return { css: 'radial-gradient(ellipse at bottom, ' + a + ', ' + b + ')' }; },
+  'gradient-conic':      function (a, b) { return { css: 'conic-gradient(from 45deg at 50% 50%, ' + a + ', ' + b + ', ' + a + ')' }; },
+  'pattern-stripes':     function (a, b) {
+    return { css: 'repeating-linear-gradient(45deg, ' + a + ' 0px, ' + a + ' 24px, ' + b + ' 24px, ' + b + ' 48px)',
+             size: 'auto' };
+  },
+  'pattern-dots':        function (a, b) {
+    return { css: 'radial-gradient(circle, ' + b + ' 2px, transparent 2.5px), ' + a, size: '28px 28px' };
+  },
+  'pattern-grid':        function (a, b) {
+    return { css: 'linear-gradient(' + b + ' 1px, transparent 1px), linear-gradient(90deg, ' + b + ' 1px, transparent 1px), ' + a,
+             size: '40px 40px' };
+  }
+};
+
+/** Fonts, colors and background. */
+function applyTheme() {
+  const style = document.documentElement.style;
+
+  // With a schedule on, the schedule controls night mode, not the manual toggle
+  $('night-mode-toggle').disabled = $('night-schedule-toggle').checked;
+  const night = isNightMode();
+
+  style.setProperty('--clock-font-family', $('font-select').value);
+  style.setProperty('--clock-font-weight', night ? '800' : $('font-weight-slider').value);
+
+  const bgType = $('bg-type').value;
+  $('color2').disabled = (bgType === 'solid'); // a solid background only needs one color
+
+  // Default: full-screen gradient that slowly drifts
+  let bgSize = '200% 200%';
+  let bgAnimation = 'bgAnimation 18s ease infinite';
+
+  if (night) {
+    // Dim red-on-black so the screen is easy on the eyes in a dark room
+    style.setProperty('--bg-style', '#000000');
+    style.setProperty('--digit-color', '#660000');
+    style.setProperty('--subtext-color', 'rgba(102, 0, 0, 0.75)');
+    style.setProperty('--card-bg', '#050000');
+    style.setProperty('--bg-size', bgSize);
+    style.setProperty('--bg-animation', bgAnimation);
+    return;
+  }
+
+  const make = BACKGROUNDS[bgType] || BACKGROUNDS['solid'];
+  const bg = make($('color1').value, $('color2').value);
+  if (bg.size) {            // patterns: small repeating tile, no drifting
+    bgSize = bg.size;
+    bgAnimation = 'none';
+  }
+
+  style.setProperty('--bg-style', bg.css);
+  style.setProperty('--bg-size', bgSize);
+  style.setProperty('--bg-animation', bgAnimation);
+  style.setProperty('--digit-color', $('digit-color-input').value);
+  style.setProperty('--subtext-color', 'rgba(255, 255, 255, 0.75)');
+  style.setProperty('--card-bg', '#111e14');
+}
+
+/** Show/hide the date and the weather. Both are hidden in night mode. */
+function applyVisibility() {
+  const night = isNightMode();
+
+  const showDate = !night && $('show-date-toggle').checked;
+  $('date').classList.toggle('hidden-element', !showDate);
+
+  // Weather needs: toggle on + a saved zip code + data that has actually loaded
+  const showWeather = !night && $('show-weather-toggle').checked && hasLocation() && weather.loaded;
+  $('weather-container').classList.toggle('hidden-element', !showWeather);
+}
+
+/** Apply everything, save it, and redraw the clock. Called whenever a setting changes. */
+function applySettings() {
+  applyTheme();
+  updateDateFormatLabels();
+  applyVisibility();
+  saveSettings();
+  updateClock();
+}
+
+/* ===== js/controls.js ===== */
+/**
+ * controls.js — the floating buttons (settings + fullscreen) and the settings panel.
+ * The buttons and the mouse cursor fade out after 5 seconds of no activity.
+ */
+
+const CONTROLS_HIDE_MS = 5000;
+let controlHideTimer = null;
+
+function showControls() {
+  $('bottom-controls').classList.add('visible');
+  document.body.classList.remove('hide-cursor');
+  resetControlHideTimer();
+}
+
+function hideControls() {
+  // Never hide the buttons while the settings panel is open
+  if (!$('settings-panel').classList.contains('hidden')) return;
+  $('bottom-controls').classList.remove('visible');
+  document.body.classList.add('hide-cursor');
+}
+
+function resetControlHideTimer() {
+  clearTimeout(controlHideTimer);
+  controlHideTimer = setTimeout(hideControls, CONTROLS_HIDE_MS);
+}
+
+function toggleSettings() {
+  const panel = $('settings-panel');
+  if (panel.classList.contains('hidden')) {
+    panel.classList.remove('hidden');
+    clearTimeout(controlHideTimer); // keep the buttons visible while open
+  } else {
+    closeSettings();
+  }
+}
+
+function closeSettings() {
+  $('settings-panel').classList.add('hidden');
+  revertCityInput(); // discard an unsearched zip code
+  resetControlHideTimer();
+}
+
+function toggleFullscreen() {
+  if (!document.fullscreenElement) {
+    document.documentElement.requestFullscreen().catch(function (err) { console.log(err); });
+  } else if (document.exitFullscreen) {
+    document.exitFullscreen();
+  }
+}
+
+/** Any tap or mouse movement brings the buttons back; clicking away closes the panel. */
+function initControls() {
+  $('settings-icon').addEventListener('click', toggleSettings);
+  $('fullscreen-btn').addEventListener('click', toggleFullscreen);
+  $('close-settings').addEventListener('click', closeSettings);
+
+  document.addEventListener('click', function (event) {
+    showControls();
+
+    const panel = $('settings-panel');
+    if (panel.classList.contains('hidden')) return;
+
+    if (!panel.contains(event.target) && !$('settings-icon').contains(event.target)) {
+      // Clicked outside the panel
+      closeSettings();
+    } else if (!$('city-input').parentElement.contains(event.target) && !searchPending) {
+      // Clicked elsewhere inside the panel (not the zip box or its buttons):
+      // drop a half-typed zip code
+      if ($('city-input').value.trim() !== (storage.get('echo_query') || '')) {
+        revertCityInput();
+      }
+    }
+  });
+
+  document.addEventListener('mousemove', showControls);
+  document.addEventListener('touchstart', showControls);
+}
+
+/* ===== js/main.js ===== */
+/**
+ * main.js — startup. Loaded last, after every other script.
+ */
+
+/** Hook up the settings panel inputs (replaces the old inline onchange="" attributes). */
+function bindSettingsInputs() {
+  const controls = document.querySelectorAll('#settings-panel input, #settings-panel select');
+
+  controls.forEach(function (control) {
+    if (control.id === 'city-input' || control.id === 'bg-preset') return; // handled separately below
+
+    control.addEventListener('change', applySettings);
+    // Sliders and color pickers also update live while being dragged
+    if (control.type === 'range' || control.type === 'color') {
+      control.addEventListener('input', applySettings);
+    }
+  });
+
+  // Color presets: fill Color 1 + Color 2, then reset the dropdown to "Choose..."
+  $('bg-preset').addEventListener('change', function () {
+    if (this.value) {
+      const colors = this.value.split(',');
+      $('color1').value = colors[0];
+      $('color2').value = colors[1];
+      this.value = '';
+      applySettings();
+    }
+  });
+
+  // Changing °F/°C needs fresh data from the weather service
+  $('temp-unit').addEventListener('change', fetchWeather);
+
+  // Zip code box: digits only, Enter to search
+  const cityInput = $('city-input');
+  cityInput.addEventListener('input', function () {
+    cityInput.value = cityInput.value.replace(/[^0-9]/g, '');
+    updateClearButtonVisibility();
+  });
+  cityInput.addEventListener('keydown', function (event) {
+    // keyCode 13 covers on-screen keyboards that don't report event.key
+    if (event.key === 'Enter' || event.keyCode === 13) commitWeatherSearch();
+  });
+  $('search-btn').addEventListener('click', commitWeatherSearch);
+  $('search-clear-btn').addEventListener('click', clearWeatherSearch);
+}
+
+loadSavedSettings();   // 1. restore saved options into the panel
+initWeather();         // 2. restore the saved zip code and fetch weather right away
+bindSettingsInputs();  // 3. start listening for changes
+initControls();        // 4. floating buttons + auto-hide
+applySettings();       // 5. apply + draw the first frame
+
+makeDraggableAndResizable($('time-container'), 'clock', '--clock-scale');
+makeDraggableAndResizable($('sub-info'), 'subinfo', '--subinfo-scale');
+
+setInterval(updateClock, 1000);
+showControls();
   </script>
 
-  <!-- Keep-Silk-Open Script & Wake Lock Helper -->
-  <script>
-    var AlwaysUseSilk = true;
-  </script>
+  <!-- Third-party helper that keeps the Silk browser open on Echo Show -->
+  <script>var AlwaysUseSilk = true;</script>
   <script src="https://dagammla.gitlab.io/keep-silk-open/keep.js"></script>
 </body>
 </html>
