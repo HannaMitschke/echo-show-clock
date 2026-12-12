@@ -481,7 +481,7 @@ body.hide-cursor { cursor: none; }
 #settings-panel {
   font-family: var(--system-font);
   position: absolute;
-  bottom: 82px;
+  bottom: 72px;
   right: 16px;
   background: rgba(18, 18, 18, 0.95);
   border: 1px solid rgba(255, 255, 255, 0.2);
@@ -596,6 +596,14 @@ body.hide-cursor { cursor: none; }
 }
 
 #date-format { min-width: 138px; }
+
+/* Fixed width so the Font box doesn't resize (and shove its neighbors) when the font changes */
+#font-select {
+  width: 150px;
+  min-width: 150px;
+  max-width: 150px;
+  text-overflow: ellipsis;
+}
 
 /* --------------------------------------------------------------------------
    Toggle switches
@@ -778,6 +786,77 @@ input:disabled { opacity: 0.35; cursor: not-allowed; }
   stroke-linejoin: round;
 }
 
+
+/* ===== Added: snow overlay, burn-in shift, zip error label ===== */
+
+/* Burn-in protection: these elements drift by --shift-x / --shift-y (set by js/settings.js) */
+:root { --shift-x: 0px; --shift-y: 0px; }
+
+#time-content,
+#date,
+#weather-container {
+  position: relative;
+  left: var(--shift-x);
+  top: var(--shift-y);
+  transition: left 4s ease-in-out, top 4s ease-in-out;
+}
+
+/* Falling snow: each layer is a tiled pattern of dots that slides down by an exact
+   multiple of its tile height, so the loop is seamless. Uses transform (GPU friendly). */
+#snow {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.snow-layer {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  will-change: transform;
+}
+
+.snow-a {
+  top: -400px;
+  height: calc(100% + 400px);
+  background-image:
+    radial-gradient(circle at 40px 60px, rgba(255,255,255,0.8) 0px, rgba(255,255,255,0.8) 1.5px, transparent 2.6px),
+    radial-gradient(circle at 150px 140px, rgba(255,255,255,0.7) 0px, rgba(255,255,255,0.7) 1.5px, transparent 2.6px);
+  background-size: 200px 200px;
+  animation: snowFallA 24s linear infinite;
+}
+
+.snow-b {
+  top: -600px;
+  height: calc(100% + 600px);
+  background-image:
+    radial-gradient(circle at 70px 90px, rgba(255,255,255,0.9) 0px, rgba(255,255,255,0.9) 2.2px, transparent 3.6px),
+    radial-gradient(circle at 220px 230px, rgba(255,255,255,0.85) 0px, rgba(255,255,255,0.85) 2.2px, transparent 3.6px);
+  background-size: 300px 300px;
+  animation: snowFallB 17s linear infinite;
+}
+
+.snow-c {
+  top: -800px;
+  height: calc(100% + 800px);
+  background-image:
+    radial-gradient(circle at 120px 160px, rgba(255,255,255,0.95) 0px, rgba(255,255,255,0.95) 3.2px, rgba(255,255,255,0.3) 4.6px, transparent 6px),
+    radial-gradient(circle at 310px 330px, rgba(255,255,255,0.9) 0px, rgba(255,255,255,0.9) 3.2px, rgba(255,255,255,0.3) 4.6px, transparent 6px);
+  background-size: 400px 400px;
+  animation: snowFallC 11s linear infinite;
+}
+
+@keyframes snowFallA { to { transform: translateY(400px); } }
+@keyframes snowFallB { to { transform: translateY(600px); } }
+@keyframes snowFallC { to { transform: translateY(800px); } }
+
+/* Zip code errors replace the "Zip Code" label for a few seconds */
+#zip-label.error { color: #ff8a80; }
   </style>
 </head>
 
@@ -785,6 +864,13 @@ input:disabled { opacity: 0.35; cursor: not-allowed; }
   <!-- Center alignment guides, shown while dragging -->
   <div id="snap-line-h" class="snap-line"></div>
   <div id="snap-line-v" class="snap-line"></div>
+
+  <!-- Falling snow overlay (3 layers drifting at different speeds). Toggle in Settings. -->
+  <div id="snow" class="hidden-element" aria-hidden="true">
+    <div class="snow-layer snow-a"></div>
+    <div class="snow-layer snow-b"></div>
+    <div class="snow-layer snow-c"></div>
+  </div>
 
   <!-- Clock (draggable + resizable). js/clock.js fills #time-content every second. -->
   <div id="time-container" class="draggable">
@@ -925,6 +1011,13 @@ input:disabled { opacity: 0.35; cursor: not-allowed; }
             <optgroup label="Plain">
               <option value="solid">Solid</option>
             </optgroup>
+            <optgroup label="Christmas (fixed colors)">
+              <option value="xmas-lights">Christmas Lights</option>
+              <option value="xmas-plaid">Buffalo Plaid</option>
+              <option value="xmas-candy">Candy Cane</option>
+              <option value="xmas-evergreen">Evergreen Glow</option>
+              <option value="xmas-santa">Santa Red</option>
+            </optgroup>
           </select>
         </div>
         <div class="control-group">
@@ -941,6 +1034,10 @@ input:disabled { opacity: 0.35; cursor: not-allowed; }
             <option value="#9b8bd6,#241a4a">Lavender</option>
             <option value="#e4572e,#2a0f0a">Ember</option>
             <option value="#5a5a5a,#101010">Charcoal</option>
+            <option value="#c8102e,#0b4d1c">Christmas Red &amp; Green</option>
+            <option value="#2e8b57,#06210f">Evergreen</option>
+            <option value="#1e3a6e,#050b1f">Winter Night</option>
+            <option value="#d4a017,#7a0c14">Gold &amp; Red</option>
           </select>
         </div>
         <div class="control-group">
@@ -954,6 +1051,37 @@ input:disabled { opacity: 0.35; cursor: not-allowed; }
         <div class="control-group">
           <label>Text Color</label>
           <input type="color" id="digit-color-input" value="#ffffff">
+        </div>
+        <div class="control-group centered-control">
+          <label>Falling Snow</label>
+          <div class="toggle-wrapper">
+            <label class="toggle-switch" title="Toggle Falling Snow">
+              <input type="checkbox" id="snow-toggle">
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-divider"></div>
+
+    <!-- Screen & layout -->
+    <div class="settings-section-container">
+      <div class="section-category-title"><span>Screen &amp; Layout</span></div>
+      <div class="settings-section">
+        <div class="control-group centered-control">
+          <label>Burn-in Protection</label>
+          <div class="toggle-wrapper">
+            <label class="toggle-switch" title="Slowly shifts the clock a few pixels every few minutes">
+              <input type="checkbox" id="burnin-toggle" checked>
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+        </div>
+        <div class="control-group">
+          <label>Clock &amp; Date Position</label>
+          <button id="reset-layout-btn" title="Put the clock and date back in their default spots and sizes">Reset Layout</button>
         </div>
       </div>
     </div>
@@ -1047,7 +1175,7 @@ input:disabled { opacity: 0.35; cursor: not-allowed; }
       </div>
       <div class="settings-section">
         <div class="control-group">
-          <label>Zip Code</label>
+          <label id="zip-label">Zip Code</label>
           <div class="search-box-wrapper">
             <input type="text" id="city-input" inputmode="numeric" autocomplete="off" autocapitalize="none" spellcheck="false">
             <button id="search-clear-btn" class="search-clear-btn hidden-element" title="Clear Zip Code">
@@ -1124,6 +1252,20 @@ const HANDLE_HIDE_MS = 5000; // hide the resize handle after 5 seconds idle
 const MIN_SCALE = 0.4;
 const MAX_SCALE = 2.5;
 const SNAP_THRESHOLD = 3;    // snap to screen center when within 3% of it
+
+// Every draggable block registers itself here so resetLayout() can find them
+const DRAGGABLES = [];
+
+/** Put the clock and the date/weather back at their default position and size. */
+function resetLayout() {
+  DRAGGABLES.forEach(function (item) {
+    item.el.style.left = '';  // falls back to the default position in the CSS
+    item.el.style.top = '';
+    document.documentElement.style.setProperty(item.cssProp, '1');
+    storage.remove(item.prefix + '_pos');
+    storage.remove('echo_' + item.prefix + '_scale');
+  });
+}
 
 const snapLineH = $('snap-line-h');
 const snapLineV = $('snap-line-v');
@@ -1294,10 +1436,11 @@ function makeDraggableAndResizable(el, storagePrefix, cssProp) {
     revealHandle();
   }
 
+  // The outline + handle appear only on click/tap (never on plain mouse hover)
   el.addEventListener('mousedown', onPointerDown);
   el.addEventListener('touchstart', onPointerDown, { passive: false });
-  // Hovering with a mouse also shows the handle (it still auto-hides after 5s)
-  el.addEventListener('mouseenter', revealHandle);
+
+  DRAGGABLES.push({ el: el, prefix: storagePrefix, cssProp: cssProp });
 }
 
 /* ===== js/clock.js ===== */
@@ -1580,6 +1723,24 @@ function fetchJson(url, timeoutMs) {
   });
 }
 
+let zipErrorTimer = null;
+
+/** Show a short error in place of the "Zip Code" label (it fixes itself after 5 seconds). */
+function showZipError(text) {
+  const label = $('zip-label');
+  label.textContent = text;
+  label.classList.add('error');
+  clearTimeout(zipErrorTimer);
+  zipErrorTimer = setTimeout(clearZipError, 5000);
+}
+
+function clearZipError() {
+  clearTimeout(zipErrorTimer);
+  const label = $('zip-label');
+  label.textContent = 'Zip Code';
+  label.classList.remove('error');
+}
+
 /** True when a zip code has been saved and located. */
 function hasLocation() {
   return weather.lat !== null && weather.lon !== null;
@@ -1814,6 +1975,7 @@ function commitWeatherSearch() {
   }
 
   searchPending = true;
+  clearZipError();
 
   lookupLocation(query)
     .then(function (loc) {
@@ -1823,7 +1985,8 @@ function commitWeatherSearch() {
     .catch(function (err) {
       searchPending = false;
       console.warn(err);
-      // No pop-up or message: the typed zip stays in the box so it can be fixed or retried
+      showZipError(err.message === 'Location not found' ? 'Zip not found' : 'No connection');
+      revertCityInput(); // clear the failed zip from the box
     });
 }
 
@@ -1845,6 +2008,8 @@ const SETTING_KEYS = {
   'time-format':          'echo_format',
   'show-seconds-toggle':  'echo_seconds',
   'bg-type':              'echo_bgtype',
+  'snow-toggle':          'echo_snow',
+  'burnin-toggle':        'echo_burnin',
   'color1':               'echo_c1',
   'color2':               'echo_c2',
   'digit-color-input':    'echo_digit_color',
@@ -1947,11 +2112,56 @@ const BACKGROUNDS = {
   'pattern-dots':        function (a, b) {
     return { css: 'radial-gradient(circle, ' + b + ' 2px, transparent 2.5px), ' + a, size: '28px 28px' };
   },
+  // ---- Christmas (fixed festive colors; the color pickers are ignored) ----
+  'xmas-lights':         function () {
+    // A string of colored bulbs along the top of a dark evergreen background
+    function bulb(x, color, glow) {
+      return 'radial-gradient(circle at ' + x + 'px 26px, ' + color + ' 0px, ' + color + ' 5px, ' + glow + ' 7px, transparent 15px) 0 0 repeat-x';
+    }
+    return {
+      css: bulb(20, '#ff3b3b', 'rgba(255,59,59,0.35)') + ', ' +
+           bulb(60, '#ffd23f', 'rgba(255,210,63,0.35)') + ', ' +
+           bulb(100, '#3ddc84', 'rgba(61,220,132,0.35)') + ', ' +
+           bulb(140, '#4da3ff', 'rgba(77,163,255,0.35)') + ', ' +
+           'linear-gradient(#111, #111) 0 12px / 100% 2px no-repeat, ' +   // the wire
+           'linear-gradient(180deg, #0f3d22, #04130a)',
+      size: '160px 52px, 160px 52px, 160px 52px, 160px 52px, 100% 2px, 100% 100%',
+      fixed: true
+    };
+  },
+  'xmas-plaid':          function () {
+    // Red buffalo plaid: dark stripes in both directions over red
+    return {
+      css: 'repeating-linear-gradient(0deg, rgba(0,0,0,0.4) 0px, rgba(0,0,0,0.4) 40px, transparent 40px, transparent 80px), ' +
+           'repeating-linear-gradient(90deg, rgba(0,0,0,0.4) 0px, rgba(0,0,0,0.4) 40px, transparent 40px, transparent 80px), #b3001b',
+      size: 'auto', fixed: true
+    };
+  },
+  'xmas-candy':          function () {
+    return {
+      css: 'repeating-linear-gradient(45deg, #c8102e 0px, #c8102e 30px, #ffffff 30px, #ffffff 60px)',
+      size: 'auto', fixed: true
+    };
+  },
+  'xmas-evergreen':      function () {
+    return { css: 'radial-gradient(circle at center, #2e8b57, #0b3d1e 55%, #04130a)', fixed: true };
+  },
+  'xmas-santa':          function () {
+    return { css: 'radial-gradient(circle at center, #e03a3e, #a4161a 55%, #4a0a0d)', fixed: true };
+  },
   'pattern-grid':        function (a, b) {
     return { css: 'linear-gradient(' + b + ' 1px, transparent 1px), linear-gradient(90deg, ' + b + ' 1px, transparent 1px), ' + a,
              size: '40px 40px' };
   }
 };
+
+/** Make each entry in the Font dropdown appear in its own typeface. */
+function styleFontOptions() {
+  const options = $('font-select').querySelectorAll('option');
+  for (let i = 0; i < options.length; i++) {
+    options[i].style.fontFamily = options[i].value;
+  }
+}
 
 /** Fonts, colors and background. */
 function applyTheme() {
@@ -1962,10 +2172,16 @@ function applyTheme() {
   const night = isNightMode();
 
   style.setProperty('--clock-font-family', $('font-select').value);
+  $('font-select').style.fontFamily = $('font-select').value; // closed dropdown shows the chosen font too
   style.setProperty('--clock-font-weight', night ? '800' : $('font-weight-slider').value);
 
   const bgType = $('bg-type').value;
-  $('color2').disabled = (bgType === 'solid'); // a solid background only needs one color
+  const make = BACKGROUNDS[bgType] || BACKGROUNDS['solid'];
+  const bg = make($('color1').value, $('color2').value);
+
+  // Solid needs only one color; Christmas backgrounds use their own fixed colors
+  $('color1').disabled = !!bg.fixed;
+  $('color2').disabled = !!bg.fixed || bgType === 'solid';
 
   // Default: full-screen gradient that slowly drifts
   let bgSize = '200% 200%';
@@ -1982,8 +2198,6 @@ function applyTheme() {
     return;
   }
 
-  const make = BACKGROUNDS[bgType] || BACKGROUNDS['solid'];
-  const bg = make($('color1').value, $('color2').value);
   if (bg.size) {            // patterns: small repeating tile, no drifting
     bgSize = bg.size;
     bgAnimation = 'none';
@@ -2007,6 +2221,44 @@ function applyVisibility() {
   // Weather needs: toggle on + a saved zip code + data that has actually loaded
   const showWeather = !night && $('show-weather-toggle').checked && hasLocation() && weather.loaded;
   $('weather-container').classList.toggle('hidden-element', !showWeather);
+
+  // Falling snow overlay (works over any background, off in night mode)
+  $('snow').classList.toggle('hidden-element', night || !$('snow-toggle').checked);
+}
+
+/* ------------------------------------------------------------------------
+   Burn-in protection: every few minutes the clock and date drift a few
+   pixels in a new direction so the same pixels aren't lit all day.
+   ------------------------------------------------------------------------ */
+
+const BURNIN_INTERVAL_MS = 3 * 60 * 1000; // move every 3 minutes
+const BURNIN_MAX_PX = 12;                 // never more than 12px from home
+let burnInShifted = false;
+
+function setShift(x, y) {
+  document.documentElement.style.setProperty('--shift-x', x + 'px');
+  document.documentElement.style.setProperty('--shift-y', y + 'px');
+}
+
+function randomOffset() {
+  return Math.round((Math.random() * 2 - 1) * BURNIN_MAX_PX);
+}
+
+/** Pick a new random offset (does nothing if the setting is off). */
+function nudgeBurnInShift() {
+  if (!$('burnin-toggle').checked) return;
+  setShift(randomOffset(), randomOffset());
+  burnInShifted = true;
+}
+
+/** Called from applySettings: snap back to center when turned off, start when turned on. */
+function applyBurnIn() {
+  if (!$('burnin-toggle').checked) {
+    setShift(0, 0);
+    burnInShifted = false;
+  } else if (!burnInShifted) {
+    nudgeBurnInShift();
+  }
 }
 
 /** Apply everything, save it, and redraw the clock. Called whenever a setting changes. */
@@ -2014,6 +2266,7 @@ function applySettings() {
   applyTheme();
   updateDateFormatLabels();
   applyVisibility();
+  applyBurnIn();
   saveSettings();
   updateClock();
 }
@@ -2058,6 +2311,7 @@ function toggleSettings() {
 function closeSettings() {
   $('settings-panel').classList.add('hidden');
   revertCityInput(); // discard an unsearched zip code
+  clearZipError();
   resetControlHideTimer();
 }
 
@@ -2127,6 +2381,9 @@ function bindSettingsInputs() {
     }
   });
 
+  // Reset layout button
+  $('reset-layout-btn').addEventListener('click', resetLayout);
+
   // Changing °F/°C needs fresh data from the weather service
   $('temp-unit').addEventListener('change', fetchWeather);
 
@@ -2135,6 +2392,7 @@ function bindSettingsInputs() {
   cityInput.addEventListener('input', function () {
     cityInput.value = cityInput.value.replace(/[^0-9]/g, '');
     updateClearButtonVisibility();
+    clearZipError();
   });
   cityInput.addEventListener('keydown', function (event) {
     // keyCode 13 covers on-screen keyboards that don't report event.key
@@ -2144,6 +2402,7 @@ function bindSettingsInputs() {
   $('search-clear-btn').addEventListener('click', clearWeatherSearch);
 }
 
+styleFontOptions();    // 0. show each font name in its own typeface
 loadSavedSettings();   // 1. restore saved options into the panel
 initWeather();         // 2. restore the saved zip code and fetch weather right away
 bindSettingsInputs();  // 3. start listening for changes
@@ -2154,6 +2413,7 @@ makeDraggableAndResizable($('time-container'), 'clock', '--clock-scale');
 makeDraggableAndResizable($('sub-info'), 'subinfo', '--subinfo-scale');
 
 setInterval(updateClock, 1000);
+setInterval(nudgeBurnInShift, BURNIN_INTERVAL_MS);
 showControls();
   </script>
 
